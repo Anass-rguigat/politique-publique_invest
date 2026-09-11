@@ -1,0 +1,12 @@
+Partner logos for the navbar ticker & Opportunités Partenaires
+==============================================================
+Place these files in this folder (public/) with EXACT names:
+
+  morocco-now.png   → Morocco Now logo
+  amdie.png         → AMDI / AMDIE logo
+  micepp.png        → MICEPP logo
+  smit.png          → SMIT logo
+  mic.png           → MIC logo
+
+You can copy them from your src/assets folder and rename if needed.
+They are loaded from the root: /morocco-now.png, /amdie.png, /micepp.png, /smit.png, /mic.png

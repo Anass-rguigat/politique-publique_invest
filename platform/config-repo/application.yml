@@ -1,0 +1,43 @@
+# Shared defaults for all services (config-server native repo)
+# Cookie Secure=false for local; set true behind HTTPS in production
+
+app:
+  security:
+    cookie:
+      secure: false
+      same-site: Lax
+      http-only: true
+  cors:
+    allowed-origins:
+      - http://localhost:5173
+      - http://127.0.0.1:5173
+      - http://localhost:5174
+      - http://127.0.0.1:5174
+      - http://localhost:8080
+      - http://127.0.0.1:8080
+
+spring:
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+  instance:
+    prefer-ip-address: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when_authorized
+
+logging:
+  pattern:
+    level: "%5p [${spring.application.name:},%X{correlationId:-}]"

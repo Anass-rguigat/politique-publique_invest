@@ -1,0 +1,30 @@
+# LLM only. invest-rag-assistant FastAPI stays outside Docker.
+services:
+  llama-server:
+    image: ghcr.io/ggml-org/llama.cpp:server-b9501
+    container_name: invest-rag-llama-server
+    volumes:
+      - ./models:/models
+    ports:
+      - "8101:8101"
+    # Load the GGUF directly (no router mode) — more reliable with limited RAM.
+    command: >
+      -m /models/Llama-3.2-3B-Instruct-Q4_K_M.gguf
+      --alias Llama-3.2-3B-Instruct-Q4_K_M
+      --host 0.0.0.0
+      --port 8101
+      --ctx-size 2048
+      --cache-type-k q8_0
+      --cache-type-v q8_0
+      --flash-attn on
+    deploy:
+      resources:
+        limits:
+          cpus: "4"
+          memory: 6G
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8101/health"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 60s

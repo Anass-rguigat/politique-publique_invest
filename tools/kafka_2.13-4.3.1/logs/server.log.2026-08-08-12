@@ -1,0 +1,4 @@
+[2026-08-08 12:03:17,162] INFO [NodeToControllerChannelManager id=1 name=registration] Node 1 disconnected. (org.apache.kafka.clients.NetworkClient)
+[2026-08-08 12:08:25,689] INFO [NodeToControllerChannelManager id=1 name=forwarding] Node 1 disconnected. (org.apache.kafka.clients.NetworkClient)
+[2026-08-08 12:53:16,547] INFO [SnapshotGenerator id=1] Creating new KRaft snapshot file snapshot 00000000000000062824-0000000002 because we have waited at least 60 minute(s). (org.apache.kafka.image.publisher.SnapshotGenerator)
+[2026-08-08 12:53:16,568] INFO [SnapshotEmitter id=1] Successfully wrote snapshot 00000000000000062824-0000000002 (org.apache.kafka.image.publisher.SnapshotEmitter)

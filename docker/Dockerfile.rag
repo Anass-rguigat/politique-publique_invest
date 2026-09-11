@@ -1,0 +1,22 @@
+FROM python:3.11-slim-bookworm
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Prefer lean Docker requirements when present (faster / less RAM during build)
+COPY requirements-docker.txt requirements.txt ./
+RUN pip install --no-cache-dir --upgrade pip \
+ && pip install --no-cache-dir --extra-index-url https://download.pytorch.org/whl/cpu \
+      -r requirements-docker.txt
+
+COPY . .
+RUN mkdir -p docs vector_store models \
+ && python -c "import main; print('import-ok')" || true
+
+ENV HOST=0.0.0.0 PORT=8100 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PYTHONUNBUFFERED=1
+EXPOSE 8100
+CMD ["python", "run.py"]

@@ -1,0 +1,135 @@
+server:
+  port: 8080
+  compression:
+    enabled: true
+    mime-types: application/json,application/xml,text/html,text/xml,text/plain,application/javascript,text/css
+  max-http-request-header-size: 16KB
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      default-filters:
+        - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_UNIQUE
+        - name: Retry
+          args:
+            retries: 2
+            methods: GET
+            series: SERVER_ERROR
+            statuses: BAD_GATEWAY,GATEWAY_TIMEOUT
+            backoff:
+              firstBackoff: 50ms
+              maxBackoff: 500ms
+              factor: 2
+              basedOnPreviousValue: false
+      httpclient:
+        connect-timeout: 3000
+        response-timeout: 30s
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins:
+              - http://localhost:5173
+              - http://127.0.0.1:5173
+              - http://localhost:5174
+              - http://127.0.0.1:5174
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - PATCH
+              - DELETE
+              - OPTIONS
+            allowedHeaders:
+              - Authorization
+              - Content-Type
+              - X-CSRF-TOKEN
+              - X-XSRF-TOKEN
+              - X-Correlation-ID
+              - X-Request-ID
+            allowCredentials: true
+            maxAge: 3600
+      routes:
+        - id: pp-bff
+          uri: lb://pp-bff
+          predicates:
+            - Path=/pp/**
+          filters:
+            - StripPrefix=1
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 50
+                redis-rate-limiter.burstCapacity: 100
+                redis-rate-limiter.requestedTokens: 1
+                key-resolver: "#{@ipKeyResolver}"
+            - name: CircuitBreaker
+              args:
+                name: ppBffCircuit
+                fallbackUri: forward:/fallback/pp
+        - id: investment-bff
+          uri: lb://investment-bff
+          predicates:
+            - Path=/invest/**
+          filters:
+            - StripPrefix=1
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 50
+                redis-rate-limiter.burstCapacity: 100
+                redis-rate-limiter.requestedTokens: 1
+                key-resolver: "#{@ipKeyResolver}"
+            - name: CircuitBreaker
+              args:
+                name: investBffCircuit
+                fallbackUri: forward:/fallback/invest
+        - id: invest-rag-assistant-ws
+          uri: ws://127.0.0.1:8100
+          predicates:
+            - Path=/rag/chat/stream
+          filters:
+            - StripPrefix=1
+        - id: invest-rag-assistant
+          uri: http://127.0.0.1:8100
+          predicates:
+            - Path=/rag/**
+          filters:
+            - StripPrefix=1
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 20
+                redis-rate-limiter.burstCapacity: 40
+                redis-rate-limiter.requestedTokens: 1
+                key-resolver: "#{@ipKeyResolver}"
+            - name: CircuitBreaker
+              args:
+                name: ragCircuit
+                fallbackUri: forward:/fallback/rag
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      ppBffCircuit:
+        slidingWindowSize: 20
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+        permittedNumberOfCallsInHalfOpenState: 5
+      investBffCircuit:
+        slidingWindowSize: 20
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+        permittedNumberOfCallsInHalfOpenState: 5
+      ragCircuit:
+        slidingWindowSize: 20
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+        permittedNumberOfCallsInHalfOpenState: 5
+
+spring.cloud.gateway.server.webflux:
+  # placeholder — Spring Cloud Gateway 2024 uses spring.cloud.gateway.*
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,gateway

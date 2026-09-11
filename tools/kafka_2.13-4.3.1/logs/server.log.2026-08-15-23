@@ -1,0 +1,6 @@
+[2026-08-15 23:22:41,428] INFO [NodeToControllerChannelManager id=1 name=heartbeat] Disconnecting from node 1 due to request timeout. (org.apache.kafka.clients.NetworkClient)
+[2026-08-15 23:22:41,450] INFO [NodeToControllerChannelManager id=1 name=heartbeat] Cancelled in-flight BROKER_HEARTBEAT request with correlation id 17140 due to node 1 being disconnected (elapsed time since creation: 2006ms, elapsed time since send: 2006ms, throttle time: 0ms, request timeout: 2000ms) (org.apache.kafka.clients.NetworkClient)
+[2026-08-15 23:22:41,465] INFO Recorded new KRaft controller, from now on will use node localhost:9093 (id: 1 rack: null isFenced: false) (org.apache.kafka.server.NodeToControllerRequestThread)
+[2026-08-15 23:22:41,555] INFO [BrokerLifecycleManager id=1] Unable to send a heartbeat because the RPC got timed out before it could be sent. (org.apache.kafka.server.BrokerLifecycleManager)
+[2026-08-15 23:46:51,682] INFO [SnapshotGenerator id=1] Creating new KRaft snapshot file snapshot 00000000000000412773-0000000009 because we have waited at least 60 minute(s). (org.apache.kafka.image.publisher.SnapshotGenerator)
+[2026-08-15 23:46:51,689] INFO [SnapshotEmitter id=1] Successfully wrote snapshot 00000000000000412773-0000000009 (org.apache.kafka.image.publisher.SnapshotEmitter)

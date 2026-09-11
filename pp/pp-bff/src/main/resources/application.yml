@@ -1,0 +1,99 @@
+server:
+  port: 8082
+  tomcat:
+    max-http-form-post-size: 55MB
+    max-swallow-size: 55MB
+  servlet:
+    session:
+      cookie:
+        name: SESSION
+        http-only: true
+        secure: false
+        same-site: lax
+        path: /
+      timeout: 8h
+
+spring:
+  application:
+    name: pp-bff
+  servlet:
+    # BFF is a byte-proxy only: do NOT parse multipart here or the body is
+    # consumed and downstream CMS sees "Required part 'file' is not present" (400).
+    multipart:
+      enabled: false
+      max-file-size: 50MB
+      max-request-size: 50MB
+  data:
+    redis:
+      host: localhost
+      port: 6379
+  session:
+    store-type: redis
+    timeout: 8h
+    redis:
+      namespace: pp:session
+  security:
+    oauth2:
+      client:
+        registration:
+          keycloak:
+            provider: keycloak
+            client-id: pp-bff
+            client-secret: pp-bff-secret-change-me
+            scope: openid,profile,email,roles
+            authorization-grant-type: authorization_code
+            redirect-uri: "http://localhost:8080/pp/login/oauth2/code/{registrationId}"
+            client-name: Connexion
+            client-authentication-method: client_secret_basic
+        provider:
+          keycloak:
+            issuer-uri: http://127.0.0.1:8081/realms/PP-REALM
+            user-name-attribute: preferred_username
+  kafka:
+    bootstrap-servers: 127.0.0.1:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      properties:
+        max.block.ms: 500
+        request.timeout.ms: 1000
+        delivery.timeout.ms: 2000
+        linger.ms: 0
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+  instance:
+    prefer-ip-address: true
+
+app:
+  bff:
+    realm: PP-REALM
+    frontend-url: http://localhost:5173/ims
+    post-logout-redirect-uri: http://localhost:5173/
+  cors:
+    allowed-origins:
+      - http://localhost:5173
+      - http://127.0.0.1:5173
+      - http://localhost:8080
+      - http://127.0.0.1:8080
+  downstream:
+    admin: http://127.0.0.1:8094
+    cncpp: http://127.0.0.1:8095
+    cms: http://127.0.0.1:8096
+    notification: http://127.0.0.1:8097
+  kafka:
+    topics:
+      audit-events: pfe.audit.events
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  level:
+    org.springframework.security: INFO
+    ma.gov.pp.bff: INFO

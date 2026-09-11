@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+/* Typography: display (italic) + body */
+:root {
+  --font-display: 'Cormorant Garamond', Georgia, serif;
+  --font-body: 'DM Sans', system-ui, sans-serif;
+  /* Light theme (default) */
+  --theme-bg: #ffffff;
+  --theme-bg2: #f8fafc;
+  --theme-bg-hero: linear-gradient(180deg, #f1f5f9 0%, #e2e8f0 50%, #f1f5f9 100%);
+  --theme-text: #0f172a;
+  --theme-text-muted: #475569;
+  --theme-border: rgba(0, 0, 0, 0.08);
+  --theme-card-bg: #ffffff;
+  --theme-card-border: rgba(0, 0, 0, 0.08);
+  --hero-fade-bottom: #ffffff;
+  --hero-fade-mid: rgba(255, 255, 255, 0.65);
+  --accent: #006233;
+  --accent-light: #008844;
+  --accent-soft: rgba(0, 98, 51, 0.12);
+}
+
+/* Base: light mode only */
+html {
+  scroll-behavior: smooth;
+  font-family: var(--font-body);
+  background: var(--theme-bg);
+  color: var(--theme-text);
+  color-scheme: light;
+}
+body {
+  background: inherit;
+  color: inherit;
+}
+
+/* Display headings: italic serif */
+.font-display-italic {
+  font-family: var(--font-display);
+  font-style: italic;
+}
+
+/* Modern scrollbar for dropdowns and nav panels */
+.scrollbar-modern {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.55) transparent;
+}
+.scrollbar-modern::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.scrollbar-modern::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scrollbar-modern::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.5);
+  border-radius: 9999px;
+}
+.scrollbar-modern::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.75);
+}
+
+/* Hide scrollbar for carousels (Modal-style) */
+.scrollbar-hide {
+  scrollbar-width: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+/* Grain overlay for glass surfaces */
+.grain::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  border-radius: inherit;
+}

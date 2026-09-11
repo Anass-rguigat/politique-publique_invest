@@ -1,0 +1,94 @@
+server:
+  port: 8083
+  servlet:
+    session:
+      cookie:
+        name: SESSION
+        http-only: true
+        secure: false
+        same-site: lax
+        path: /
+      timeout: 30m
+
+spring:
+  application:
+    name: investment-bff
+  # Proxy must forward raw multipart bytes to CMS. If enabled, Spring consumes the
+  # upload and CMS receives an empty body → "Required part 'file' is not present".
+  servlet:
+    multipart:
+      enabled: false
+  data:
+    redis:
+      host: localhost
+      port: 6379
+  session:
+    store-type: redis
+    redis:
+      namespace: invest:session
+  security:
+    oauth2:
+      client:
+        registration:
+          keycloak:
+            provider: keycloak
+            client-id: investment-bff
+            client-secret: investment-bff-secret-change-me
+            scope: openid,profile,email,roles
+            authorization-grant-type: authorization_code
+            # Explicit gateway path — {baseUrl} alone drops /invest behind StripPrefix
+            redirect-uri: "http://localhost:8080/invest/login/oauth2/code/{registrationId}"
+            client-name: Connexion
+            client-authentication-method: client_secret_basic
+        provider:
+          keycloak:
+            issuer-uri: http://127.0.0.1:8081/realms/INVESTMENT-REALM
+            user-name-attribute: preferred_username
+  kafka:
+    bootstrap-servers: 127.0.0.1:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      properties:
+        max.block.ms: 500
+        request.timeout.ms: 1000
+        delivery.timeout.ms: 2000
+        linger.ms: 0
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+  instance:
+    prefer-ip-address: true
+
+app:
+  bff:
+    realm: INVESTMENT-REALM
+    frontend-url: http://localhost:5174/admin
+    post-logout-redirect-uri: http://localhost:5174/
+  downstream:
+    catalog: http://127.0.0.1:8091
+    cms: http://127.0.0.1:8092
+    simulator: http://127.0.0.1:8093
+    rag: http://127.0.0.1:8100
+  kafka:
+    topics:
+      audit-events: pfe.audit.events
+  cors:
+    allowed-origins:
+      - http://localhost:5174
+      - http://127.0.0.1:5174
+      - http://localhost:8080
+      - http://127.0.0.1:8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  level:
+    org.springframework.security: INFO
+    ma.gov.invest.bff: INFO

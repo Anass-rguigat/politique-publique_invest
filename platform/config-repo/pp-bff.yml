@@ -1,0 +1,54 @@
+server:
+  port: 8082
+  tomcat:
+    max-http-form-post-size: 55MB
+    max-swallow-size: 55MB
+  servlet:
+    session:
+      cookie:
+        name: SESSION
+        http-only: true
+        secure: false
+        same-site: lax
+        path: /
+      timeout: 8h
+
+spring:
+  application:
+    name: pp-bff
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 50MB
+  session:
+    store-type: redis
+    timeout: 8h
+    redis:
+      namespace: pp:session
+  security:
+    oauth2:
+      client:
+        registration:
+          keycloak:
+            client-id: pp-bff
+            client-secret: pp-bff-secret-change-me
+            scope: openid,profile,email,roles
+            authorization-grant-type: authorization_code
+            redirect-uri: "http://localhost:8080/pp/login/oauth2/code/{registrationId}"
+            client-name: Keycloak PP
+        provider:
+          keycloak:
+            issuer-uri: http://127.0.0.1:8081/realms/PP-REALM
+            user-name-attribute: preferred_username
+
+app:
+  bff:
+    realm: PP-REALM
+    frontend-url: http://localhost:5173/ims
+    post-logout-redirect-uri: http://localhost:5173/
+  cors:
+    allowed-origins:
+      - http://localhost:5173
+      - http://127.0.0.1:5173
+      - http://localhost:8080
+      - http://127.0.0.1:8080

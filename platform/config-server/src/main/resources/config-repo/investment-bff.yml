@@ -1,0 +1,51 @@
+server:
+  port: 8083
+  servlet:
+    session:
+      cookie:
+        name: SESSION
+        http-only: true
+        secure: false
+        same-site: lax
+        path: /
+      timeout: 30m
+
+spring:
+  application:
+    name: investment-bff
+  session:
+    store-type: redis
+    redis:
+      namespace: invest:session
+  security:
+    oauth2:
+      client:
+        registration:
+          keycloak:
+            client-id: investment-bff
+            client-secret: investment-bff-secret-change-me
+            scope: openid,profile,email,roles
+            authorization-grant-type: authorization_code
+            redirect-uri: "http://localhost:8080/invest/login/oauth2/code/{registrationId}"
+            client-name: Keycloak Invest
+        provider:
+          keycloak:
+            issuer-uri: http://127.0.0.1:8081/realms/INVESTMENT-REALM
+            user-name-attribute: preferred_username
+
+app:
+  bff:
+    realm: INVESTMENT-REALM
+    frontend-url: http://localhost:5174/admin
+    post-logout-redirect-uri: http://localhost:5174/
+  downstream:
+    catalog: http://127.0.0.1:8091
+    cms: http://127.0.0.1:8092
+    simulator: http://127.0.0.1:8093
+    rag: http://127.0.0.1:8100
+  cors:
+    allowed-origins:
+      - http://localhost:5174
+      - http://127.0.0.1:5174
+      - http://localhost:8080
+      - http://127.0.0.1:8080

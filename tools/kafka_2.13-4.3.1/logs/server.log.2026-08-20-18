@@ -1,0 +1,2 @@
+[2026-08-20 18:46:59,073] INFO [SnapshotGenerator id=1] Creating new KRaft snapshot file snapshot 00000000000000028476-0000000001 because we have waited at least 60 minute(s). (org.apache.kafka.image.publisher.SnapshotGenerator)
+[2026-08-20 18:46:59,104] INFO [SnapshotEmitter id=1] Successfully wrote snapshot 00000000000000028476-0000000001 (org.apache.kafka.image.publisher.SnapshotEmitter)

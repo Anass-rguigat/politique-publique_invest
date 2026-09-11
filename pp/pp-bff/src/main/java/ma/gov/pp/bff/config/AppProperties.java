@@ -1,0 +1,63 @@
+package ma.gov.pp.bff.config;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+import java.util.ArrayList;
+import java.util.List;
+
+@ConfigurationProperties(prefix = "app")
+public class AppProperties {
+
+    private final Bff bff = new Bff();
+    private final Cors cors = new Cors();
+
+    public Bff getBff() {
+        return bff;
+    }
+
+    public Cors getCors() {
+        return cors;
+    }
+
+    public static class Bff {
+        private String realm = "PP-REALM";
+        private String frontendUrl = "http://localhost:5173";
+        private String postLogoutRedirectUri = "http://localhost:5173/";
+
+        public String getRealm() {
+            return realm;
+        }
+
+        public void setRealm(String realm) {
+            this.realm = realm;
+        }
+
+        public String getFrontendUrl() {
+            return frontendUrl;
+        }
+
+        public void setFrontendUrl(String frontendUrl) {
+            this.frontendUrl = frontendUrl;
+        }
+
+        public String getPostLogoutRedirectUri() {
+            return postLogoutRedirectUri;
+        }
+
+        public void setPostLogoutRedirectUri(String postLogoutRedirectUri) {
+            this.postLogoutRedirectUri = postLogoutRedirectUri;
+        }
+    }
+
+    public static class Cors {
+        private List<String> allowedOrigins = new ArrayList<>();
+
+        public List<String> getAllowedOrigins() {
+            return allowedOrigins;
+        }
+
+        public void setAllowedOrigins(List<String> allowedOrigins) {
+            this.allowedOrigins = allowedOrigins;
+        }
+    }
+}

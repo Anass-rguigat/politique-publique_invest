@@ -1,0 +1,3 @@
+[2026-08-07 20:00:12,778] INFO [Broker id=1] Transitioning 1 partition(s) to local leaders. (state.change.logger)
+[2026-08-07 20:00:12,825] INFO [Broker id=1] Creating new partition phase0-smoke-0 with topic id 5fpmlsryQ06cT7l2fvHaKQ. (state.change.logger)
+[2026-08-07 20:00:12,977] INFO [Broker id=1] Leader phase0-smoke-0 with topic id Some(5fpmlsryQ06cT7l2fvHaKQ) starts at leader epoch 0 from offset 0 with partition epoch 0, high watermark 0, ISR [1], adding replicas [] and removing replicas [] . Previous leader None and previous leader epoch was -1. (state.change.logger)

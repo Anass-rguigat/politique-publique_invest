@@ -1,0 +1,16 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.mypy_cache/
+docs/*
+!docs/.gitkeep
+vector_store/*
+!vector_store/.gitkeep
+models/*
+!models/.gitkeep
+*.gguf
+.requirements.sha256
+.migrate.ok

@@ -1,0 +1,201 @@
+server:
+  port: 8080
+  compression:
+    enabled: true
+    mime-types: application/json,application/xml,text/html,text/xml,text/plain,application/javascript,text/css
+  max-http-request-header-size: 16KB
+
+spring:
+  application:
+    name: api-gateway
+  codec:
+    # Allow large CMS image uploads (up to ~50 Mo) through the gateway.
+    max-in-memory-size: 55MB
+  data:
+    redis:
+      host: localhost
+      port: 6379
+  cloud:
+    gateway:
+      default-filters:
+        - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_UNIQUE
+        - name: Retry
+          args:
+            retries: 2
+            methods: GET
+            series: SERVER_ERROR
+            statuses: BAD_GATEWAY,GATEWAY_TIMEOUT
+            backoff:
+              firstBackoff: 50ms
+              maxBackoff: 500ms
+              factor: 2
+              basedOnPreviousValue: false
+      httpclient:
+        connect-timeout: 5000
+        # User create syncs Keycloak + DB; keep headroom above CMS latency.
+        response-timeout: 90s
+      globalcors:
+        add-to-simple-url-handler-mapping: true
+        cors-configurations:
+          '[/**]':
+            allowedOrigins:
+              - http://localhost:5173
+              - http://127.0.0.1:5173
+              - http://localhost:5174
+              - http://127.0.0.1:5174
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - PATCH
+              - DELETE
+              - OPTIONS
+            allowedHeaders:
+              - Authorization
+              - Content-Type
+              - X-CSRF-TOKEN
+              - X-XSRF-TOKEN
+              - X-Correlation-ID
+              - X-Request-ID
+            allowCredentials: true
+            maxAge: 3600
+      routes:
+        - id: pp-bff
+          uri: lb://pp-bff
+          predicates:
+            - Path=/pp/**
+          filters:
+            - StripPrefix=1
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 50
+                redis-rate-limiter.burstCapacity: 100
+                redis-rate-limiter.requestedTokens: 1
+                key-resolver: "#{@ipKeyResolver}"
+            - name: CircuitBreaker
+              args:
+                name: ppBffCircuit
+                fallbackUri: forward:/fallback/pp
+        - id: investment-bff
+          uri: lb://investment-bff
+          predicates:
+            - Path=/invest/**
+          filters:
+            - StripPrefix=1
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 50
+                redis-rate-limiter.burstCapacity: 100
+                redis-rate-limiter.requestedTokens: 1
+                key-resolver: "#{@ipKeyResolver}"
+            - name: CircuitBreaker
+              args:
+                name: investBffCircuit
+                fallbackUri: forward:/fallback/invest
+        - id: audit-logging
+          uri: lb://audit-logging
+          predicates:
+            - Path=/audit/**
+          filters:
+            - StripPrefix=1
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 30
+                redis-rate-limiter.burstCapacity: 60
+                redis-rate-limiter.requestedTokens: 1
+                key-resolver: "#{@ipKeyResolver}"
+            - name: CircuitBreaker
+              args:
+                name: auditCircuit
+                fallbackUri: forward:/fallback/audit
+        - id: invest-rag-assistant-ws
+          uri: ws://127.0.0.1:8100
+          predicates:
+            - Path=/rag/chat/stream
+          filters:
+            - StripPrefix=1
+        - id: invest-rag-assistant
+          uri: http://127.0.0.1:8100
+          predicates:
+            - Path=/rag/**
+          filters:
+            - StripPrefix=1
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 20
+                redis-rate-limiter.burstCapacity: 40
+                redis-rate-limiter.requestedTokens: 1
+                key-resolver: "#{@ipKeyResolver}"
+            - name: CircuitBreaker
+              args:
+                name: ragCircuit
+                fallbackUri: forward:/fallback/rag
+
+resilience4j:
+  # Default TimeLimiter is 1s — admin user create/update syncs Keycloak and needs far more.
+  timelimiter:
+    instances:
+      ppBffCircuit:
+        timeoutDuration: 90s
+        cancelRunningFuture: true
+      investBffCircuit:
+        timeoutDuration: 90s
+        cancelRunningFuture: true
+      auditCircuit:
+        timeoutDuration: 60s
+        cancelRunningFuture: true
+      ragCircuit:
+        timeoutDuration: 90s
+        cancelRunningFuture: true
+  circuitbreaker:
+    instances:
+      ppBffCircuit:
+        slidingWindowSize: 40
+        minimumNumberOfCalls: 10
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+        permittedNumberOfCallsInHalfOpenState: 5
+        slowCallDurationThreshold: 60s
+        slowCallRateThreshold: 90
+      investBffCircuit:
+        slidingWindowSize: 40
+        minimumNumberOfCalls: 10
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+        permittedNumberOfCallsInHalfOpenState: 5
+        slowCallDurationThreshold: 60s
+        slowCallRateThreshold: 90
+      auditCircuit:
+        slidingWindowSize: 20
+        minimumNumberOfCalls: 5
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+        permittedNumberOfCallsInHalfOpenState: 5
+        slowCallDurationThreshold: 30s
+        slowCallRateThreshold: 90
+      ragCircuit:
+        slidingWindowSize: 20
+        minimumNumberOfCalls: 5
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+        permittedNumberOfCallsInHalfOpenState: 5
+        slowCallDurationThreshold: 60s
+        slowCallRateThreshold: 90
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+  instance:
+    prefer-ip-address: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,gateway
+
+logging:
+  level:
+    org.springframework.cloud.gateway: INFO
+    ma.gov.platform.gateway: INFO

@@ -1,0 +1,5 @@
+[2026-08-16 18:08:21,727] INFO [UnifiedLog partition=__cluster_metadata-0, dir=C:\kafka-data] Incremented log start offset to 207785 due to snapshot generated (org.apache.kafka.storage.internals.log.UnifiedLog)
+[2026-08-16 18:08:21,732] INFO [RaftLog partition=__cluster_metadata-0, nodeId=1] Marking snapshot OffsetAndEpoch[offset=195002, epoch=3] for deletion because its timestamp (1786295241968) is now (1786900101727) older than the retention (604800000) (org.apache.kafka.raft.internals.KafkaRaftLog)
+[2026-08-16 18:09:21,739] INFO Deleted snapshot files for snapshot OffsetAndEpoch[offset=195002, epoch=3]. (org.apache.kafka.snapshot.Snapshots)
+[2026-08-16 18:57:22,640] INFO [SnapshotGenerator id=1] Creating new KRaft snapshot file snapshot 00000000000000443396-0000000011 because we have waited at least 60 minute(s). (org.apache.kafka.image.publisher.SnapshotGenerator)
+[2026-08-16 18:57:22,651] INFO [SnapshotEmitter id=1] Successfully wrote snapshot 00000000000000443396-0000000011 (org.apache.kafka.image.publisher.SnapshotEmitter)

@@ -1,0 +1,515 @@
+/* Invest Morocco Keycloak login — aligned with fe-invest login-exact.css */
+
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap");
+
+:root {
+  --im-bg: #eef1f5;
+  --im-card: #ffffff;
+  --im-primary: #006c52;
+  --im-primary-hover: #00402f;
+  --im-text: #1f2937;
+  --im-text-muted: #4b5563;
+  --im-label: #374151;
+  --im-border: #e5e7eb;
+  --im-input-bg: #ffffff;
+  --im-focus-ring: rgba(0, 108, 82, 0.06);
+  --im-danger: #dc2626;
+  --im-danger-bg: #fef2f2;
+  --im-danger-border: #fee2e2;
+  --im-radius-card: 24px;
+  --im-radius-ctrl: 12px;
+  --im-font: "DM Sans", Arial, system-ui, sans-serif;
+  --im-shadow: 0 4px 24px rgba(0, 0, 0, 0.06), 0 0 0 1px rgba(0, 0, 0, 0.02);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html.invest-login,
+html.login-pf {
+  height: 100%;
+}
+
+html.invest-login,
+body.login-pf,
+.login-pf body,
+body {
+  margin: 0 !important;
+  min-height: 100% !important;
+  min-height: 100dvh !important;
+  font-family: var(--im-font) !important;
+  font-size: 16px !important;
+  line-height: 1.5 !important;
+  color: var(--im-text) !important;
+  background: var(--im-bg) !important;
+  background-image:
+    radial-gradient(circle at 20% 80%, rgba(0, 108, 82, 0.02) 0%, transparent 50%),
+    radial-gradient(circle at 80% 20%, rgba(201, 160, 61, 0.02) 0%, transparent 50%) !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Kill PatternFly wallpaper / Keycloak chrome */
+.login-pf body::before,
+.login-pf body::after,
+#kc-logo,
+#kc-logo-wrapper,
+.login-pf-brand,
+.login-pf-page .login-pf-brand,
+.pf-c-brand,
+.kc-logo-text,
+div.kc-logo-text,
+#kc-info,
+#kc-info-wrapper,
+#kc-registration,
+.login-pf-signup,
+.pf-c-login__main-footer-band,
+.kc-social-section,
+#kc-social-providers {
+  display: none !important;
+  background: none !important;
+}
+
+/* Full-viewport centering */
+body.login-pf,
+.login-pf body {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: clamp(12px, 4vh, 32px) 16px !important;
+}
+
+.login-pf-page,
+.invest-login-page,
+div.login-pf-page {
+  width: 100% !important;
+  max-width: 440px !important;
+  margin: 0 auto !important;
+  padding: 0 !important;
+  float: none !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  background: var(--im-card) !important;
+  border-radius: var(--im-radius-card) !important;
+  box-shadow: var(--im-shadow) !important;
+  overflow: hidden !important;
+  animation: im-slide-up 0.45s ease-out;
+}
+
+@keyframes im-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Reset PF grid that breaks centering */
+.login-pf-page .container-fluid,
+.login-pf-page [class*="col-"],
+.login-pf-page .row,
+#kc-content,
+#kc-content-wrapper,
+#kc-form,
+#kc-form-wrapper {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  float: none !important;
+  position: static !important;
+}
+
+/* Brand header (inside the same centered card) */
+#kc-header,
+.invest-login-header,
+.login-pf-page-header {
+  margin: 0 !important;
+  padding: 40px 32px 8px !important;
+  text-align: center !important;
+  background: transparent !important;
+  color: var(--im-text) !important;
+}
+
+#kc-header-wrapper {
+  font-family: var(--im-font) !important;
+  font-size: 1.5rem !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.3px !important;
+  color: var(--im-text) !important;
+  text-transform: none !important;
+  line-height: 1.25 !important;
+}
+
+#kc-header-wrapper::after {
+  content: "Espace administration";
+  display: block;
+  margin-top: 6px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--im-text-muted);
+  letter-spacing: 0;
+}
+
+/* Form card merges into outer shell */
+.card-pf,
+.invest-login-card,
+div.card-pf {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  margin: 0 !important;
+  max-width: none !important;
+  padding: 8px 32px 32px !important;
+  border-radius: 0 !important;
+}
+
+#kc-page-title,
+h1#kc-page-title {
+  font-family: var(--im-font) !important;
+  font-size: 1.05rem !important;
+  font-weight: 600 !important;
+  color: var(--im-text) !important;
+  text-align: center !important;
+  margin: 0 0 20px !important;
+}
+
+#kc-locale {
+  display: none !important;
+}
+
+/* Fields */
+.pf-c-form__group,
+.form-group,
+#kc-form-login .form-group,
+div[class*="kcFormGroup"] {
+  margin-bottom: 20px !important;
+}
+
+.pf-c-form__label,
+label,
+#kc-form-login label,
+.pf-c-form__label-text {
+  display: block !important;
+  font-family: var(--im-font) !important;
+  font-size: 0.75rem !important;
+  font-weight: 600 !important;
+  color: var(--im-label) !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.3px !important;
+  margin-bottom: 6px !important;
+}
+
+.pf-c-form-control,
+input[type="text"],
+input[type="password"],
+input[type="email"],
+#kc-form-login input.pf-c-form-control,
+#username,
+#password {
+  width: 100% !important;
+  font-family: var(--im-font) !important;
+  font-size: 0.9rem !important;
+  font-weight: 400 !important;
+  color: var(--im-text) !important;
+  background: var(--im-input-bg) !important;
+  border: 1.5px solid var(--im-border) !important;
+  border-radius: var(--im-radius-ctrl) !important;
+  padding: 12px 14px !important;
+  height: auto !important;
+  min-height: 46px !important;
+  box-shadow: none !important;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease !important;
+}
+
+.pf-c-form-control:focus,
+#username:focus,
+#password:focus,
+input[type="text"]:focus,
+input[type="password"]:focus {
+  outline: none !important;
+  border-color: var(--im-primary) !important;
+  box-shadow: 0 0 0 3px var(--im-focus-ring) !important;
+  background: #fafdfb !important;
+}
+
+.pf-c-form-control::placeholder {
+  color: #9ca3af !important;
+  font-weight: 400 !important;
+}
+
+/* Password group: one rounded field, eye overlay (no split borders) */
+.pf-c-input-group,
+.pf-c-form-control-group {
+  position: relative !important;
+  display: block !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 1.5px solid var(--im-border) !important;
+  border-radius: var(--im-radius-ctrl) !important;
+  background: var(--im-input-bg) !important;
+  overflow: hidden !important;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease !important;
+}
+
+.pf-c-input-group:focus-within {
+  border-color: var(--im-primary) !important;
+  box-shadow: 0 0 0 3px var(--im-focus-ring) !important;
+  background: #fafdfb !important;
+}
+
+.pf-c-input-group .pf-c-form-control,
+.pf-c-input-group #password,
+.pf-c-input-group input[type="password"],
+.pf-c-input-group input[type="text"] {
+  width: 100% !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding: 12px 48px 12px 14px !important;
+  min-height: 46px !important;
+  height: 46px !important;
+}
+
+.pf-c-input-group .pf-c-form-control:focus,
+.pf-c-input-group #password:focus {
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  outline: none !important;
+}
+
+.pf-c-input-group .pf-c-button.pf-m-control,
+.pf-c-input-group button[data-password-toggle] {
+  position: absolute !important;
+  top: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 46px !important;
+  min-width: 46px !important;
+  height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: #6b7280 !important;
+  box-shadow: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  z-index: 2;
+}
+
+.pf-c-input-group .pf-c-button.pf-m-control:hover,
+.pf-c-input-group button[data-password-toggle]:hover,
+.pf-c-input-group .pf-c-button.pf-m-control:focus,
+.pf-c-input-group button[data-password-toggle]:focus {
+  color: var(--im-primary) !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+.pf-c-input-group .pf-c-button.pf-m-control::after,
+.pf-c-input-group .pf-c-button.pf-m-control::before {
+  display: none !important;
+}
+
+/* Remember me */
+#kc-form-options,
+.checkbox {
+  margin-bottom: 8px !important;
+}
+
+.checkbox label,
+#kc-form-options label {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  text-transform: none !important;
+  font-size: 0.8rem !important;
+  font-weight: 500 !important;
+  color: var(--im-text-muted) !important;
+  letter-spacing: 0 !important;
+  cursor: pointer;
+}
+
+.checkbox input[type="checkbox"] {
+  width: 16px !important;
+  height: 16px !important;
+  min-height: 16px !important;
+  accent-color: var(--im-primary);
+  cursor: pointer;
+}
+
+/* Primary CTA */
+#kc-form-buttons {
+  margin-top: 8px !important;
+}
+
+#kc-form-login .pf-c-button.pf-m-primary,
+#kc-login,
+input[type="submit"]#kc-login,
+button[type="submit"].pf-m-primary {
+  width: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-family: var(--im-font) !important;
+  font-size: 0.95rem !important;
+  font-weight: 600 !important;
+  color: #fff !important;
+  background: var(--im-primary) !important;
+  border: none !important;
+  border-radius: var(--im-radius-ctrl) !important;
+  padding: 13px 18px !important;
+  height: auto !important;
+  min-height: 48px !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+  transition: background 0.2s ease, transform 0.15s ease !important;
+}
+
+#kc-login:hover,
+#kc-form-login .pf-c-button.pf-m-primary:hover {
+  background: var(--im-primary-hover) !important;
+}
+
+#kc-login:active,
+#kc-form-login .pf-c-button.pf-m-primary:active {
+  transform: scale(0.98);
+}
+
+/* Errors */
+.pf-c-alert,
+.alert,
+.alert-error,
+.alert-danger,
+#kc-content-wrapper .alert {
+  font-family: var(--im-font) !important;
+  background: var(--im-danger-bg) !important;
+  color: var(--im-danger) !important;
+  border: 1px solid var(--im-danger-border) !important;
+  border-radius: 10px !important;
+  padding: 10px 14px !important;
+  font-size: 0.8rem !important;
+  font-weight: 500 !important;
+  margin-bottom: 16px !important;
+  box-shadow: none !important;
+}
+
+#input-error,
+.kc-feedback-text,
+span#input-error {
+  display: block !important;
+  margin-top: 6px !important;
+  color: var(--im-danger) !important;
+  font-family: var(--im-font) !important;
+  font-size: 0.8rem !important;
+  font-weight: 500 !important;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  body.login-pf,
+  .login-pf body {
+    padding: clamp(12px, 3vh, 20px) 16px !important;
+  }
+
+  .login-pf-page,
+  .invest-login-page {
+    max-width: min(520px, 100%) !important;
+  }
+}
+
+@media (max-width: 700px) {
+  #kc-header,
+  .invest-login-header {
+    padding: 30px 22px 6px !important;
+  }
+
+  #kc-header-wrapper {
+    font-size: 1.34rem !important;
+  }
+
+  .card-pf,
+  .invest-login-card {
+    padding: 6px 22px 22px !important;
+  }
+}
+
+@media (max-width: 480px) {
+  body.login-pf,
+  .login-pf body {
+    padding: 12px !important;
+    align-items: center !important;
+  }
+
+  .login-pf-page,
+  .invest-login-page {
+    max-width: 100% !important;
+    border-radius: 20px !important;
+  }
+
+  #kc-header,
+  .invest-login-header {
+    padding: 28px 20px 6px !important;
+  }
+
+  #kc-header-wrapper {
+    font-size: 1.28rem !important;
+  }
+
+  .card-pf,
+  .invest-login-card {
+    padding: 4px 20px 24px !important;
+  }
+
+  .pf-c-form__group,
+  .form-group {
+    margin-bottom: 16px !important;
+  }
+}
+
+@media (max-height: 760px) {
+  body.login-pf,
+  .login-pf body {
+    padding: 12px 16px !important;
+  }
+
+  #kc-header,
+  .invest-login-header {
+    padding: 24px 24px 4px !important;
+  }
+
+  .card-pf,
+  .invest-login-card {
+    padding: 4px 24px 18px !important;
+  }
+
+  .pf-c-form__group,
+  .form-group {
+    margin-bottom: 14px !important;
+  }
+}
+
+@media (max-width: 360px) {
+  #kc-header-wrapper {
+    font-size: 1.15rem !important;
+  }
+
+  #kc-login {
+    font-size: 0.9rem !important;
+  }
+}
