@@ -1,13 +1,13 @@
--- MariaDB dump 10.19  Distrib 10.4.32-MariaDB, for Win64 (AMD64)
+-- MySQL dump 10.13  Distrib 8.0.46, for Linux (x86_64)
 --
 -- Host: localhost    Database: pp_cms_db
 -- ------------------------------------------------------
--- Server version	10.4.32-MariaDB
+-- Server version	8.0.46
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
 /*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
 /*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
-/*!40101 SET NAMES utf8mb4 */;
+/*!50503 SET NAMES utf8mb4 */;
 /*!40103 SET @OLD_TIME_ZONE=@@TIME_ZONE */;
 /*!40103 SET TIME_ZONE='+00:00' */;
 /*!40014 SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0 */;
@@ -19,7 +19,7 @@
 -- Current Database: `pp_cms_db`
 --
 
-CREATE DATABASE /*!32312 IF NOT EXISTS*/ `pp_cms_db` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci */;
+CREATE DATABASE /*!32312 IF NOT EXISTS*/ `pp_cms_db` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci */ /*!80016 DEFAULT ENCRYPTION='N' */;
 
 USE `pp_cms_db`;
 
@@ -29,21 +29,22 @@ USE `pp_cms_db`;
 
 DROP TABLE IF EXISTS `audit_logs`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `audit_logs` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `user_id` int(11) DEFAULT NULL,
-  `action` varchar(100) NOT NULL,
-  `entity_type` varchar(100) NOT NULL,
-  `entity_id` varchar(100) NOT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
+  `user_id` int DEFAULT NULL,
+  `action` varchar(100) COLLATE utf8mb4_general_ci NOT NULL,
+  `entity_type` varchar(100) COLLATE utf8mb4_general_ci NOT NULL,
+  `entity_id` varchar(100) COLLATE utf8mb4_general_ci NOT NULL,
   `timestamp` datetime NOT NULL,
-  `meta` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`meta`)),
+  `meta` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin,
   PRIMARY KEY (`id`),
   KEY `ix_audit_logs_action` (`action`),
   KEY `ix_audit_logs_entity_type` (`entity_type`),
   KEY `ix_audit_logs_user_id` (`user_id`),
   KEY `ix_audit_logs_entity_id` (`entity_id`),
-  KEY `ix_audit_logs_timestamp` (`timestamp`)
+  KEY `ix_audit_logs_timestamp` (`timestamp`),
+  CONSTRAINT `audit_logs_chk_1` CHECK (json_valid(`meta`))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -62,19 +63,19 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `departments`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `departments` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `name` varchar(512) NOT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
+  `name` varchar(512) COLLATE utf8mb4_general_ci NOT NULL,
   `created_at` datetime NOT NULL,
   `is_archived` tinyint(1) NOT NULL,
   `archived_at` datetime DEFAULT NULL,
-  `abbr` varchar(16) NOT NULL,
+  `abbr` varchar(16) COLLATE utf8mb4_general_ci NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `name` (`name`),
   KEY `ix_departments_archived_at` (`archived_at`),
   KEY `ix_departments_is_archived` (`is_archived`)
-) ENGINE=InnoDB AUTO_INCREMENT=57 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=58 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -93,19 +94,19 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `notifications`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `notifications` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `recipient_id` int(11) NOT NULL,
-  `department_id` int(11) NOT NULL,
-  `entity_type` varchar(64) NOT NULL,
-  `entity_id` int(11) NOT NULL,
-  `message` varchar(255) NOT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
+  `recipient_id` int NOT NULL,
+  `department_id` int NOT NULL,
+  `entity_type` varchar(64) COLLATE utf8mb4_general_ci NOT NULL,
+  `entity_id` int NOT NULL,
+  `message` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
   `is_read` tinyint(1) NOT NULL,
   `is_resolved` tinyint(1) NOT NULL,
   `created_at` datetime NOT NULL,
   `resolved_at` datetime DEFAULT NULL,
-  `actor_user_id` int(11) DEFAULT NULL,
+  `actor_user_id` int DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `ix_notifications_is_read` (`is_read`),
   KEY `ix_notifications_entity_id` (`entity_id`),
@@ -132,13 +133,13 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `obs_cartography_nodes`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `obs_cartography_nodes` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `obs_domain_id` int(11) NOT NULL,
-  `parent_id` int(11) DEFAULT NULL,
-  `label` varchar(512) NOT NULL,
-  `description` text DEFAULT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
+  `obs_domain_id` int NOT NULL,
+  `parent_id` int DEFAULT NULL,
+  `label` varchar(512) COLLATE utf8mb4_general_ci NOT NULL,
+  `description` text COLLATE utf8mb4_general_ci,
   `created_at` datetime NOT NULL,
   `updated_at` datetime NOT NULL,
   PRIMARY KEY (`id`),
@@ -164,16 +165,16 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `obs_domains`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `obs_domains` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `slug` varchar(64) NOT NULL,
-  `label` varchar(255) NOT NULL,
-  `icon_key` varchar(64) NOT NULL,
-  `intro_short` text DEFAULT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
+  `slug` varchar(64) COLLATE utf8mb4_general_ci NOT NULL,
+  `label` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
+  `icon_key` varchar(64) COLLATE utf8mb4_general_ci NOT NULL,
+  `intro_short` text COLLATE utf8mb4_general_ci,
   `created_at` datetime NOT NULL,
   `updated_at` datetime NOT NULL,
-  `department_id` int(11) NOT NULL,
+  `department_id` int NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `ix_obs_domains_slug` (`slug`),
   KEY `ix_obs_domains_department_id` (`department_id`),
@@ -196,13 +197,13 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `obs_ministries`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `obs_ministries` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `slug` varchar(64) NOT NULL,
-  `abbr` varchar(16) NOT NULL,
-  `label` varchar(255) NOT NULL,
-  `icon_key` varchar(64) NOT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
+  `slug` varchar(64) COLLATE utf8mb4_general_ci NOT NULL,
+  `abbr` varchar(16) COLLATE utf8mb4_general_ci NOT NULL,
+  `label` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
+  `icon_key` varchar(64) COLLATE utf8mb4_general_ci NOT NULL,
   `created_at` datetime NOT NULL,
   `updated_at` datetime NOT NULL,
   PRIMARY KEY (`id`),
@@ -225,27 +226,27 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `obs_policies`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `obs_policies` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `slug` varchar(128) NOT NULL,
-  `title` varchar(512) NOT NULL,
-  `domain_id` int(11) DEFAULT NULL,
-  `ministry_id` int(11) DEFAULT NULL,
-  `sort_order_domain` int(11) NOT NULL,
-  `sort_order_ministry` int(11) NOT NULL,
-  `display_profile` varchar(32) NOT NULL,
-  `policy_context_plain` text DEFAULT NULL,
-  `strategic_horizon` varchar(32) DEFAULT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
+  `slug` varchar(128) COLLATE utf8mb4_general_ci NOT NULL,
+  `title` varchar(512) COLLATE utf8mb4_general_ci NOT NULL,
+  `domain_id` int DEFAULT NULL,
+  `ministry_id` int DEFAULT NULL,
+  `sort_order_domain` int NOT NULL,
+  `sort_order_ministry` int NOT NULL,
+  `display_profile` varchar(32) COLLATE utf8mb4_general_ci NOT NULL,
+  `policy_context_plain` text COLLATE utf8mb4_general_ci,
+  `strategic_horizon` varchar(32) COLLATE utf8mb4_general_ci DEFAULT NULL,
   `created_at` datetime NOT NULL,
   `updated_at` datetime NOT NULL,
-  `created_by_user_id` int(11) DEFAULT NULL,
-  `department_id` int(11) DEFAULT NULL,
-  `politique_publique_id` int(11) DEFAULT NULL,
-  `workflow_status` varchar(32) NOT NULL DEFAULT 'published',
-  `rejection_reason` text DEFAULT NULL,
+  `created_by_user_id` int DEFAULT NULL,
+  `department_id` int DEFAULT NULL,
+  `politique_publique_id` int DEFAULT NULL,
+  `workflow_status` varchar(32) COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'published',
+  `rejection_reason` text COLLATE utf8mb4_general_ci,
   `published_at` datetime DEFAULT NULL,
-  `published_by_user_id` int(11) DEFAULT NULL,
+  `published_by_user_id` int DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `ix_obs_policies_slug` (`slug`),
   KEY `ix_obs_policies_domain_id` (`domain_id`),
@@ -261,7 +262,7 @@ CREATE TABLE `obs_policies` (
   CONSTRAINT `fk_obs_policies_published_by_user_id` FOREIGN KEY (`published_by_user_id`) REFERENCES `users` (`id`),
   CONSTRAINT `obs_policies_ibfk_1` FOREIGN KEY (`domain_id`) REFERENCES `obs_domains` (`id`),
   CONSTRAINT `obs_policies_ibfk_2` FOREIGN KEY (`ministry_id`) REFERENCES `obs_ministries` (`id`),
-  CONSTRAINT `ck_obs_policy_parent` CHECK (`domain_id` is not null or `ministry_id` is not null)
+  CONSTRAINT `ck_obs_policy_parent` CHECK (((`domain_id` is not null) or (`ministry_id` is not null)))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -280,14 +281,14 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `obs_policy_analysis_tiles`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `obs_policy_analysis_tiles` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `policy_id` int(11) NOT NULL,
-  `label` varchar(255) DEFAULT NULL,
-  `value_display` varchar(128) DEFAULT NULL,
-  `subtitle` varchar(255) DEFAULT NULL,
-  `sort_order` int(11) NOT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
+  `policy_id` int NOT NULL,
+  `label` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `value_display` varchar(128) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `subtitle` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `sort_order` int NOT NULL,
   PRIMARY KEY (`id`),
   KEY `ix_obs_policy_analysis_tiles_policy_id` (`policy_id`),
   CONSTRAINT `obs_policy_analysis_tiles_ibfk_1` FOREIGN KEY (`policy_id`) REFERENCES `obs_policies` (`id`) ON DELETE CASCADE
@@ -309,13 +310,13 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `obs_policy_chart_points`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `obs_policy_chart_points` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `chart_id` int(11) NOT NULL,
-  `label` varchar(64) NOT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
+  `chart_id` int NOT NULL,
+  `label` varchar(64) COLLATE utf8mb4_general_ci NOT NULL,
   `value_numeric` decimal(12,4) NOT NULL,
-  `sort_order` int(11) NOT NULL,
+  `sort_order` int NOT NULL,
   PRIMARY KEY (`id`),
   KEY `ix_obs_policy_chart_points_chart_id` (`chart_id`),
   CONSTRAINT `obs_policy_chart_points_ibfk_1` FOREIGN KEY (`chart_id`) REFERENCES `obs_policy_charts` (`id`) ON DELETE CASCADE
@@ -337,18 +338,18 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `obs_policy_charts`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `obs_policy_charts` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `policy_id` int(11) NOT NULL,
-  `chart_role` varchar(32) NOT NULL,
-  `title` varchar(255) DEFAULT NULL,
-  `subtitle` varchar(255) DEFAULT NULL,
-  `badge_label` varchar(64) DEFAULT NULL,
-  `x_axis_label` varchar(128) DEFAULT NULL,
-  `y_axis_label` varchar(128) DEFAULT NULL,
-  `color_hex` varchar(7) NOT NULL,
-  `chart_type` varchar(16) NOT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
+  `policy_id` int NOT NULL,
+  `chart_role` varchar(32) COLLATE utf8mb4_general_ci NOT NULL,
+  `title` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `subtitle` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `badge_label` varchar(64) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `x_axis_label` varchar(128) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `y_axis_label` varchar(128) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `color_hex` varchar(7) COLLATE utf8mb4_general_ci NOT NULL,
+  `chart_type` varchar(16) COLLATE utf8mb4_general_ci NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_obs_policy_chart_role` (`policy_id`,`chart_role`),
   KEY `ix_obs_policy_charts_policy_id` (`policy_id`),
@@ -371,18 +372,18 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `obs_policy_documents`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `obs_policy_documents` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `policy_id` int(11) NOT NULL,
-  `source_type` varchar(16) NOT NULL,
-  `title` varchar(255) NOT NULL,
-  `subtitle` varchar(512) DEFAULT NULL,
-  `url` varchar(1024) DEFAULT NULL,
-  `file_path` varchar(512) DEFAULT NULL,
-  `file_name` varchar(255) DEFAULT NULL,
-  `type_label` varchar(64) DEFAULT NULL,
-  `icon_key` varchar(64) NOT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
+  `policy_id` int NOT NULL,
+  `source_type` varchar(16) COLLATE utf8mb4_general_ci NOT NULL,
+  `title` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
+  `subtitle` varchar(512) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `url` varchar(1024) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `file_path` varchar(512) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `file_name` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `type_label` varchar(64) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `icon_key` varchar(64) COLLATE utf8mb4_general_ci NOT NULL,
   PRIMARY KEY (`id`),
   KEY `ix_obs_policy_documents_policy_id` (`policy_id`),
   KEY `ix_obs_policy_documents_source_type` (`source_type`),
@@ -405,11 +406,11 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `obs_policy_domain_links`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `obs_policy_domain_links` (
-  `policy_id` int(11) NOT NULL,
-  `domain_id` int(11) NOT NULL,
-  `sort_order` int(11) NOT NULL,
+  `policy_id` int NOT NULL,
+  `domain_id` int NOT NULL,
+  `sort_order` int NOT NULL,
   PRIMARY KEY (`policy_id`,`domain_id`),
   KEY `domain_id` (`domain_id`),
   CONSTRAINT `obs_policy_domain_links_ibfk_1` FOREIGN KEY (`policy_id`) REFERENCES `obs_policies` (`id`) ON DELETE CASCADE,
@@ -432,13 +433,13 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `obs_policy_indicator_points`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `obs_policy_indicator_points` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `indicator_id` int(11) NOT NULL,
-  `label` varchar(128) NOT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
+  `indicator_id` int NOT NULL,
+  `label` varchar(128) COLLATE utf8mb4_general_ci NOT NULL,
   `value_numeric` decimal(12,4) NOT NULL,
-  `sort_order` int(11) NOT NULL,
+  `sort_order` int NOT NULL,
   PRIMARY KEY (`id`),
   KEY `ix_obs_policy_indicator_points_indicator_id` (`indicator_id`),
   CONSTRAINT `obs_policy_indicator_points_ibfk_1` FOREIGN KEY (`indicator_id`) REFERENCES `obs_policy_indicators` (`id`) ON DELETE CASCADE
@@ -460,17 +461,17 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `obs_policy_indicator_profiles`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `obs_policy_indicator_profiles` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `policy_id` int(11) NOT NULL,
-  `label` varchar(512) DEFAULT NULL,
-  `icon_key` varchar(64) DEFAULT NULL,
-  `description` text DEFAULT NULL,
-  `domain_label_override` varchar(255) DEFAULT NULL,
-  `badge_status` varchar(64) DEFAULT NULL,
-  `badge_source` varchar(255) DEFAULT NULL,
-  `default_reference_year_id` int(11) DEFAULT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
+  `policy_id` int NOT NULL,
+  `label` varchar(512) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `icon_key` varchar(64) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `description` text COLLATE utf8mb4_general_ci,
+  `domain_label_override` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `badge_status` varchar(64) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `badge_source` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `default_reference_year_id` int DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `policy_id` (`policy_id`),
   KEY `default_reference_year_id` (`default_reference_year_id`),
@@ -494,20 +495,20 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `obs_policy_indicators`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `obs_policy_indicators` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `policy_id` int(11) NOT NULL,
-  `scope` varchar(16) NOT NULL,
-  `region_id` int(11) DEFAULT NULL,
-  `reference_year_id` int(11) DEFAULT NULL,
-  `chart_type` varchar(32) NOT NULL,
-  `title` varchar(255) DEFAULT NULL,
-  `description` text DEFAULT NULL,
-  `x_unit` varchar(128) DEFAULT NULL,
-  `y_unit` varchar(128) DEFAULT NULL,
-  `color_hex` varchar(7) NOT NULL,
-  `sort_order` int(11) NOT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
+  `policy_id` int NOT NULL,
+  `scope` varchar(16) COLLATE utf8mb4_general_ci NOT NULL,
+  `region_id` int DEFAULT NULL,
+  `reference_year_id` int DEFAULT NULL,
+  `chart_type` varchar(32) COLLATE utf8mb4_general_ci NOT NULL,
+  `title` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `description` text COLLATE utf8mb4_general_ci,
+  `x_unit` varchar(128) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `y_unit` varchar(128) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `color_hex` varchar(7) COLLATE utf8mb4_general_ci NOT NULL,
+  `sort_order` int NOT NULL,
   PRIMARY KEY (`id`),
   KEY `ix_obs_policy_indicators_policy_id` (`policy_id`),
   KEY `ix_obs_policy_indicators_reference_year_id` (`reference_year_id`),
@@ -534,15 +535,15 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `obs_policy_interdependence_entries`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `obs_policy_interdependence_entries` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `obs_policy_id` int(11) NOT NULL,
-  `label` varchar(512) NOT NULL,
-  `department` varchar(512) NOT NULL,
-  `link_type` varchar(32) NOT NULL,
-  `description` text DEFAULT NULL,
-  `sort_order` int(11) NOT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
+  `obs_policy_id` int NOT NULL,
+  `label` varchar(512) COLLATE utf8mb4_general_ci NOT NULL,
+  `department` varchar(512) COLLATE utf8mb4_general_ci NOT NULL,
+  `link_type` varchar(32) COLLATE utf8mb4_general_ci NOT NULL,
+  `description` text COLLATE utf8mb4_general_ci,
+  `sort_order` int NOT NULL,
   `created_at` datetime NOT NULL,
   `updated_at` datetime NOT NULL,
   PRIMARY KEY (`id`),
@@ -566,13 +567,13 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `obs_policy_kpi_year_values`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `obs_policy_kpi_year_values` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `kpi_id` int(11) NOT NULL,
-  `reference_year_id` int(11) NOT NULL,
-  `value_display` varchar(128) DEFAULT NULL,
-  `subtitle` varchar(255) DEFAULT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
+  `kpi_id` int NOT NULL,
+  `reference_year_id` int NOT NULL,
+  `value_display` varchar(128) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `subtitle` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_obs_policy_kpi_year` (`kpi_id`,`reference_year_id`),
   KEY `ix_obs_policy_kpi_year_values_reference_year_id` (`reference_year_id`),
@@ -597,21 +598,21 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `obs_policy_kpis`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `obs_policy_kpis` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `policy_id` int(11) NOT NULL,
-  `scope` varchar(16) NOT NULL,
-  `region_id` int(11) DEFAULT NULL,
-  `slot` int(11) DEFAULT NULL,
-  `label` varchar(255) DEFAULT NULL,
-  `value_display` varchar(128) DEFAULT NULL,
-  `subtitle` varchar(255) DEFAULT NULL,
-  `gap_label` varchar(64) DEFAULT NULL,
-  `trend` varchar(16) DEFAULT NULL,
-  `icon_key` varchar(64) DEFAULT NULL,
-  `is_year_variable` tinyint(1) NOT NULL DEFAULT 0,
-  `sort_order` int(11) NOT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
+  `policy_id` int NOT NULL,
+  `scope` varchar(16) COLLATE utf8mb4_general_ci NOT NULL,
+  `region_id` int DEFAULT NULL,
+  `slot` int DEFAULT NULL,
+  `label` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `value_display` varchar(128) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `subtitle` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `gap_label` varchar(64) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `trend` varchar(16) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `icon_key` varchar(64) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `is_year_variable` tinyint(1) NOT NULL DEFAULT '0',
+  `sort_order` int NOT NULL,
   PRIMARY KEY (`id`),
   KEY `ix_obs_policy_kpis_scope` (`scope`),
   KEY `ix_obs_policy_kpis_region_id` (`region_id`),
@@ -636,11 +637,11 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `obs_policy_ministry_links`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `obs_policy_ministry_links` (
-  `policy_id` int(11) NOT NULL,
-  `ministry_id` int(11) NOT NULL,
-  `sort_order` int(11) NOT NULL,
+  `policy_id` int NOT NULL,
+  `ministry_id` int NOT NULL,
+  `sort_order` int NOT NULL,
   PRIMARY KEY (`policy_id`,`ministry_id`),
   KEY `ministry_id` (`ministry_id`),
   CONSTRAINT `obs_policy_ministry_links_ibfk_1` FOREIGN KEY (`policy_id`) REFERENCES `obs_policies` (`id`) ON DELETE CASCADE,
@@ -663,13 +664,13 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `obs_policy_region_chart_points`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `obs_policy_region_chart_points` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `chart_id` int(11) NOT NULL,
-  `label` varchar(64) NOT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
+  `chart_id` int NOT NULL,
+  `label` varchar(64) COLLATE utf8mb4_general_ci NOT NULL,
   `value_numeric` decimal(12,4) NOT NULL,
-  `sort_order` int(11) NOT NULL,
+  `sort_order` int NOT NULL,
   PRIMARY KEY (`id`),
   KEY `ix_obs_policy_region_chart_points_chart_id` (`chart_id`),
   CONSTRAINT `obs_policy_region_chart_points_ibfk_1` FOREIGN KEY (`chart_id`) REFERENCES `obs_policy_region_charts` (`id`) ON DELETE CASCADE
@@ -691,16 +692,16 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `obs_policy_region_charts`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `obs_policy_region_charts` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `snapshot_id` int(11) NOT NULL,
-  `chart_role` varchar(32) NOT NULL,
-  `title` varchar(255) DEFAULT NULL,
-  `subtitle` varchar(255) DEFAULT NULL,
-  `legend_label` varchar(512) DEFAULT NULL,
-  `x_axis_label` varchar(128) DEFAULT NULL,
-  `y_axis_label` varchar(128) DEFAULT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
+  `snapshot_id` int NOT NULL,
+  `chart_role` varchar(32) COLLATE utf8mb4_general_ci NOT NULL,
+  `title` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `subtitle` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `legend_label` varchar(512) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `x_axis_label` varchar(128) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `y_axis_label` varchar(128) COLLATE utf8mb4_general_ci DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_obs_policy_region_chart_role` (`snapshot_id`,`chart_role`),
   KEY `ix_obs_policy_region_charts_snapshot_id` (`snapshot_id`),
@@ -723,12 +724,12 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `obs_policy_region_links`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `obs_policy_region_links` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `policy_id` int(11) NOT NULL,
-  `region_id` int(11) NOT NULL,
-  `sort_order` int(11) NOT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
+  `policy_id` int NOT NULL,
+  `region_id` int NOT NULL,
+  `sort_order` int NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_obs_policy_region_link` (`policy_id`,`region_id`),
   KEY `ix_obs_policy_region_links_policy_id` (`policy_id`),
@@ -753,28 +754,28 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `obs_policy_region_snapshots`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `obs_policy_region_snapshots` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `policy_id` int(11) NOT NULL,
-  `region_id` int(11) NOT NULL,
-  `reference_year_id` int(11) NOT NULL,
-  `indicator_label` varchar(512) DEFAULT NULL,
-  `indicator_icon` varchar(64) DEFAULT NULL,
-  `indicator_description` text DEFAULT NULL,
-  `domain_label` varchar(255) DEFAULT NULL,
-  `value_display` varchar(128) DEFAULT NULL,
-  `delta_label` varchar(128) DEFAULT NULL,
-  `context_html` text DEFAULT NULL,
-  `kpi_pib` varchar(128) DEFAULT NULL,
-  `kpi_pib_sub` varchar(255) DEFAULT NULL,
-  `kpi_chomage` varchar(128) DEFAULT NULL,
-  `kpi_chomage_sub` varchar(255) DEFAULT NULL,
-  `kpi_scol` varchar(128) DEFAULT NULL,
-  `kpi_scol_sub` varchar(255) DEFAULT NULL,
-  `kpi_amo` varchar(128) DEFAULT NULL,
-  `kpi_amo_sub` varchar(255) DEFAULT NULL,
-  `ids_score` int(11) DEFAULT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
+  `policy_id` int NOT NULL,
+  `region_id` int NOT NULL,
+  `reference_year_id` int NOT NULL,
+  `indicator_label` varchar(512) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `indicator_icon` varchar(64) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `indicator_description` text COLLATE utf8mb4_general_ci,
+  `domain_label` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `value_display` varchar(128) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `delta_label` varchar(128) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `context_html` text COLLATE utf8mb4_general_ci,
+  `kpi_pib` varchar(128) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `kpi_pib_sub` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `kpi_chomage` varchar(128) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `kpi_chomage_sub` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `kpi_scol` varchar(128) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `kpi_scol_sub` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `kpi_amo` varchar(128) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `kpi_amo_sub` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `ids_score` int DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_obs_policy_region_snapshot` (`policy_id`,`region_id`,`reference_year_id`),
   KEY `ix_obs_policy_region_snapshots_region_id` (`region_id`),
@@ -801,14 +802,14 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `obs_policy_regional_values`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `obs_policy_regional_values` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `policy_id` int(11) NOT NULL,
-  `region_id` int(11) NOT NULL,
-  `reference_year_id` int(11) NOT NULL,
-  `value_display` varchar(128) DEFAULT NULL,
-  `rank_override` int(11) DEFAULT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
+  `policy_id` int NOT NULL,
+  `region_id` int NOT NULL,
+  `reference_year_id` int NOT NULL,
+  `value_display` varchar(128) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `rank_override` int DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_obs_policy_region_year` (`policy_id`,`region_id`,`reference_year_id`),
   KEY `ix_obs_policy_regional_values_reference_year_id` (`reference_year_id`),
@@ -835,12 +836,12 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `obs_policy_rich_texts`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `obs_policy_rich_texts` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `policy_id` int(11) NOT NULL,
-  `section` varchar(32) NOT NULL,
-  `body_html` text DEFAULT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
+  `policy_id` int NOT NULL,
+  `section` varchar(32) COLLATE utf8mb4_general_ci NOT NULL,
+  `body_html` text COLLATE utf8mb4_general_ci,
   `updated_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_obs_policy_rich_section` (`policy_id`,`section`),
@@ -864,16 +865,16 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `obs_policy_risk_entries`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `obs_policy_risk_entries` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `obs_policy_id` int(11) NOT NULL,
-  `title` varchar(512) NOT NULL,
-  `impact` int(11) NOT NULL,
-  `probability` int(11) NOT NULL,
-  `description` text DEFAULT NULL,
-  `template_key` varchar(16) DEFAULT NULL,
-  `sort_order` int(11) NOT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
+  `obs_policy_id` int NOT NULL,
+  `title` varchar(512) COLLATE utf8mb4_general_ci NOT NULL,
+  `impact` int NOT NULL,
+  `probability` int NOT NULL,
+  `description` text COLLATE utf8mb4_general_ci,
+  `template_key` varchar(16) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `sort_order` int NOT NULL,
   `created_at` datetime NOT NULL,
   `updated_at` datetime NOT NULL,
   PRIMARY KEY (`id`),
@@ -897,14 +898,14 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `obs_policy_stakeholder_entries`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `obs_policy_stakeholder_entries` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `obs_policy_id` int(11) NOT NULL,
-  `ring_level` int(11) NOT NULL,
-  `actor_code` varchar(128) NOT NULL,
-  `description` text DEFAULT NULL,
-  `sort_order` int(11) NOT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
+  `obs_policy_id` int NOT NULL,
+  `ring_level` int NOT NULL,
+  `actor_code` varchar(128) COLLATE utf8mb4_general_ci NOT NULL,
+  `description` text COLLATE utf8mb4_general_ci,
+  `sort_order` int NOT NULL,
   `created_at` datetime NOT NULL,
   `updated_at` datetime NOT NULL,
   PRIMARY KEY (`id`),
@@ -928,17 +929,17 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `obs_portal_news_items`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `obs_portal_news_items` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `title` varchar(512) NOT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
+  `title` varchar(512) COLLATE utf8mb4_general_ci NOT NULL,
   `published_on` date NOT NULL,
-  `image_path` varchar(512) NOT NULL,
-  `image_file_name` varchar(255) DEFAULT NULL,
-  `resource_type` varchar(16) NOT NULL,
-  `external_url` varchar(1024) DEFAULT NULL,
-  `document_path` varchar(512) DEFAULT NULL,
-  `document_file_name` varchar(255) DEFAULT NULL,
+  `image_path` varchar(512) COLLATE utf8mb4_general_ci NOT NULL,
+  `image_file_name` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `resource_type` varchar(16) COLLATE utf8mb4_general_ci NOT NULL,
+  `external_url` varchar(1024) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `document_path` varchar(512) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `document_file_name` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL,
   `created_at` datetime NOT NULL,
   `updated_at` datetime NOT NULL,
   PRIMARY KEY (`id`),
@@ -962,17 +963,18 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `obs_portal_page_content`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `obs_portal_page_content` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `page_key` varchar(64) NOT NULL,
-  `content_json` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`content_json`)),
+  `id` int NOT NULL AUTO_INCREMENT,
+  `page_key` varchar(64) COLLATE utf8mb4_general_ci NOT NULL,
+  `content_json` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
   `created_at` datetime NOT NULL,
   `updated_at` datetime NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `page_key` (`page_key`),
-  UNIQUE KEY `ix_obs_portal_page_content_page_key` (`page_key`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+  UNIQUE KEY `ix_obs_portal_page_content_page_key` (`page_key`),
+  CONSTRAINT `obs_portal_page_content_chk_1` CHECK (json_valid(`content_json`))
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -981,6 +983,7 @@ CREATE TABLE `obs_portal_page_content` (
 
 LOCK TABLES `obs_portal_page_content` WRITE;
 /*!40000 ALTER TABLE `obs_portal_page_content` DISABLE KEYS */;
+INSERT INTO `obs_portal_page_content` VALUES (1,'home','{\"hero\":{\"description\":\"Une plateforme intelligente pour explorer, analyser et piloter les politiques publiques grâce à des données fiables, des outils avancés et une collaboration efficace.\"}}','2026-09-11 21:49:54','2026-09-11 21:50:08');
 /*!40000 ALTER TABLE `obs_portal_page_content` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -990,10 +993,10 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `obs_reference_years`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `obs_reference_years` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `year` int(11) NOT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
+  `year` int NOT NULL,
   `is_default` tinyint(1) NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `ix_obs_reference_years_year` (`year`)
@@ -1015,21 +1018,21 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `obs_regions`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `obs_regions` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `slug` varchar(64) NOT NULL,
-  `map_key` varchar(32) NOT NULL,
-  `label` varchar(255) NOT NULL,
-  `chef_lieu` varchar(128) DEFAULT NULL,
-  `population_label` varchar(32) DEFAULT NULL,
-  `rank_national` int(11) DEFAULT NULL,
-  `ids_score` int(11) DEFAULT NULL,
-  `kpi_pib` varchar(32) DEFAULT NULL,
-  `kpi_chomage` varchar(32) DEFAULT NULL,
-  `kpi_scol` varchar(32) DEFAULT NULL,
-  `kpi_amo` varchar(32) DEFAULT NULL,
-  `sort_order` int(11) NOT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
+  `slug` varchar(64) COLLATE utf8mb4_general_ci NOT NULL,
+  `map_key` varchar(32) COLLATE utf8mb4_general_ci NOT NULL,
+  `label` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
+  `chef_lieu` varchar(128) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `population_label` varchar(32) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `rank_national` int DEFAULT NULL,
+  `ids_score` int DEFAULT NULL,
+  `kpi_pib` varchar(32) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `kpi_chomage` varchar(32) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `kpi_scol` varchar(32) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `kpi_amo` varchar(32) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `sort_order` int NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `ix_obs_regions_slug` (`slug`),
   UNIQUE KEY `ix_obs_regions_map_key` (`map_key`)
@@ -1051,25 +1054,26 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `politiques_publiques`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `politiques_publiques` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `department_id` int(11) NOT NULL,
-  `created_by_user_id` int(11) NOT NULL,
-  `source` varchar(16) NOT NULL,
-  `canonical_key` varchar(512) NOT NULL,
-  `referentiel_title` varchar(512) DEFAULT NULL,
-  `policy_meta` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`policy_meta`)),
+  `id` int NOT NULL AUTO_INCREMENT,
+  `department_id` int NOT NULL,
+  `created_by_user_id` int NOT NULL,
+  `source` varchar(16) COLLATE utf8mb4_general_ci NOT NULL,
+  `canonical_key` varchar(512) COLLATE utf8mb4_general_ci NOT NULL,
+  `referentiel_title` varchar(512) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `policy_meta` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
   `deleted_at` datetime DEFAULT NULL,
   `created_at` datetime NOT NULL,
   `updated_at` datetime NOT NULL,
-  `domain_id` int(11) DEFAULT NULL,
+  `domain_id` int DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_politique_dept_canonical` (`department_id`,`canonical_key`),
   KEY `ix_politiques_publiques_deleted_at` (`deleted_at`),
   KEY `ix_politiques_publiques_department_id` (`department_id`),
   KEY `ix_politiques_publiques_created_by_user_id` (`created_by_user_id`),
-  KEY `ix_politiques_publiques_domain_id` (`domain_id`)
+  KEY `ix_politiques_publiques_domain_id` (`domain_id`),
+  CONSTRAINT `politiques_publiques_chk_1` CHECK (json_valid(`policy_meta`))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -1088,11 +1092,11 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `roles`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `roles` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `name` varchar(80) NOT NULL,
-  `description` text DEFAULT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
+  `name` varchar(80) COLLATE utf8mb4_general_ci NOT NULL,
+  `description` text COLLATE utf8mb4_general_ci,
   PRIMARY KEY (`id`),
   UNIQUE KEY `ix_roles_name` (`name`)
 ) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
@@ -1114,17 +1118,17 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `users`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `users` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `token_version` int(11) NOT NULL,
-  `username` varchar(80) NOT NULL,
-  `full_name` varchar(120) DEFAULT NULL,
-  `email` varchar(255) NOT NULL,
-  `password_hash` varchar(255) NOT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
+  `token_version` int NOT NULL,
+  `username` varchar(80) COLLATE utf8mb4_general_ci NOT NULL,
+  `full_name` varchar(120) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `email` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
+  `password_hash` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
   `is_active` tinyint(1) NOT NULL,
-  `role_id` int(11) NOT NULL,
-  `department_id` int(11) NOT NULL,
+  `role_id` int NOT NULL,
+  `department_id` int NOT NULL,
   `created_at` datetime NOT NULL,
   `updated_at` datetime NOT NULL,
   PRIMARY KEY (`id`),
@@ -1135,7 +1139,7 @@ CREATE TABLE `users` (
   KEY `ix_users_is_active` (`is_active`),
   CONSTRAINT `users_ibfk_1` FOREIGN KEY (`role_id`) REFERENCES `roles` (`id`),
   CONSTRAINT `users_ibfk_2` FOREIGN KEY (`department_id`) REFERENCES `departments` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=57 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=59 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1147,6 +1151,10 @@ LOCK TABLES `users` WRITE;
 INSERT INTO `users` VALUES (1,0,'pp-admin','Administrateur MICEPP','admin@micepp.gov.ma','$2b$12$VrW/vZWeFtthV7pGPasAQ.JZ4Cf8MBx5gg3sW/X67Yt5.1iE4mkim',1,1,1,'2026-08-20 19:38:00','2026-08-20 19:38:00');
 /*!40000 ALTER TABLE `users` ENABLE KEYS */;
 UNLOCK TABLES;
+
+--
+-- Dumping events for database 'pp_cms_db'
+--
 
 --
 -- Dumping routines for database 'pp_cms_db'
@@ -1161,4 +1169,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-08-20 20:39:17
+-- Dump completed on 2026-09-12  0:18:34

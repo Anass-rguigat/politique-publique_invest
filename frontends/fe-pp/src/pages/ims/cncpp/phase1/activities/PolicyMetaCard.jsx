@@ -4,6 +4,7 @@ import {
   INTITULE_POLITIQUE_AUTRE,
   emptyPolicyMeta,
   getExistingPolicyTitles,
+  toDateInputValue,
 } from "./policyMetaConstants";
 import { obsAdminFetch } from "../../../../../ims/obsApi";
 
@@ -74,10 +75,10 @@ export default function PolicyMetaCard({
           </label>
           <input
             id={id("horizon-debut")}
-            type="month"
+            type="date"
             className="pm-control"
             disabled={disabled}
-            value={pm.horizonTemporelDebut ?? ""}
+            value={toDateInputValue(pm.horizonTemporelDebut)}
             onChange={(e) => setPm({ horizonTemporelDebut: e.target.value })}
           />
         </div>
@@ -87,11 +88,11 @@ export default function PolicyMetaCard({
           </label>
           <input
             id={id("horizon-fin")}
-            type="month"
+            type="date"
             className="pm-control"
             disabled={disabled}
-            min={pm.horizonTemporelDebut || undefined}
-            value={pm.horizonTemporelFin ?? ""}
+            min={toDateInputValue(pm.horizonTemporelDebut) || undefined}
+            value={toDateInputValue(pm.horizonTemporelFin)}
             onChange={(e) => setPm({ horizonTemporelFin: e.target.value })}
           />
         </div>
@@ -180,7 +181,7 @@ export default function PolicyMetaCard({
           text-overflow: ellipsis;
         }
 
-        .policy-meta-root input[type="month"].pm-control {
+        .policy-meta-root input[type="date"].pm-control {
           min-height: 42px;
         }
 
@@ -312,6 +313,9 @@ export default function PolicyMetaCard({
               {horizonDates}
             </>
           )}
+
+          {/* Create-policy page hides the intitulé select but still needs horizon dates */}
+          {hideIntituleSelect && !isAutreIntitule ? horizonDates : null}
 
           <div className="pm-group pm-group-full">
             <label className="pm-label" htmlFor={id("domaine-politique")}>

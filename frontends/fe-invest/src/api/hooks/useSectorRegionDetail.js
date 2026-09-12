@@ -6,7 +6,6 @@
 
 import { useState, useEffect } from 'react';
 import {
-  getApiBase,
   fetchProjetsPaginated,
   fetchProjetsCountBySector,
   fetchProjetsCountByRegion,
@@ -64,10 +63,6 @@ export function useSectorDetail(slug) {
 
   useEffect(() => {
     if (!slug) {
-      setState({ sector: null, allSectors: [], loading: false, error: null });
-      return;
-    }
-    if (!getApiBase()) {
       setState({ sector: null, allSectors: [], loading: false, error: null });
       return;
     }
@@ -202,10 +197,6 @@ export function useRegionDetail(slug) {
 
   useEffect(() => {
     if (!slug) {
-      setState({ region: null, otherRegions: [], loading: false, error: null });
-      return;
-    }
-    if (!getApiBase()) {
       setState({ region: null, otherRegions: [], loading: false, error: null });
       return;
     }

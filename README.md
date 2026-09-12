@@ -9,272 +9,275 @@ Works on **Windows** and **Linux**.
 
 ---
 
-## Choose how you work
+## Accounts (save these)
 
-| # | Method | Docker? | Best when… |
-|---|--------|---------|------------|
-| **1** | Scripts (`scripts/setup.py` + `scripts/run.py`) | **Yes** — full stack | You have Docker Desktop and want one command |
-| **2** | Scripts (`scripts/setup.py` + `scripts/run.py`) | **No** — native | You already use XAMPP / local MySQL + Redis |
-| **3** | Manual steps | **Yes** — full stack | You want to see every Docker / Maven / compose command |
-| **4** | Manual steps | **No** — native | You want full control without the Python scripts |
+| App | URL | Username | Password |
+|-----|-----|----------|----------|
+| **Politique publique** (IMS) | http://localhost:5173 → Connexion | `pp-admin` | `PpAdmin!2026xx` |
+| **Investissement** (admin) | http://localhost:5174/admin/login | `admin` | `Password123!` |
+| Keycloak console | http://localhost:8081/admin | `admin` | `admin` |
 
-Only two files live under `scripts/`: **`setup.py`** and **`run.py`**.
+Data (MySQL dumps under `databases/`) loads automatically on first Docker MySQL volume (or via native import).  
+Portal logins are created automatically by `run.py` (via `scripts/seed_keycloak_users.py` — **keep that file**; do not delete it).
 
 ---
 
-## 0) Clone the project (always first)
+## Choose how you work
+
+| Method | What you run | Docker? |
+|--------|--------------|---------|
+| **1 — Scripts** | `python setup.py` then `python run.py` | **A)** with Docker (recommended) · **B)** without Docker |
+| **2 — Manual** | compose / Maven / npm yourself | **A)** with Docker · **B)** without Docker |
+
+Root wrappers: `setup.py` and `run.py` call `scripts/setup.py` and `scripts/run.py`.
+
+---
+
+## 0) Clone (always first)
 
 ```bash
 git clone https://github.com/Anass-rguigat/investissement-politique-publique.git
 cd investissement-politique-publique
 ```
 
-Windows (PowerShell) and Linux use the same `git` commands.
-
 ---
 
-# Method 1 — Scripts + Docker (full stack)
+# Method 1 — Scripts (`setup.py` + `run.py`)
 
-Everything runs in containers: MySQL, Redis, Keycloak, Kafka, Java services, frontends, RAG, llama.cpp.
+## 1.A — With Docker (recommended — full stack in containers)
 
-### 1.1 Prerequisites
+After you wipe the laptop / containers later, this is the path to restore everything:
 
-- Docker Desktop (Windows/Mac) or Docker Engine (Linux) — **daemon running**  
-- Java 21 + Maven 3.9+ (to build JARs before images)  
-- Python 3.11+  
-- **Several GB free** on the Docker data drive (usually `C:`). A full disk causes Docker I/O errors and Desktop hangs.
+```bash
+git clone …
+cd investissement-politique-publique
+python setup.py          # or: python3 setup.py
+python run.py            # or: python3 run.py
+```
 
-> Docker publishes MySQL on host port **3307** and Redis on **6380** so they do not clash with a local MySQL/Redis on `3306`/`6379`. Inside the Compose network services still use `mysql:3306` and `redis:6379`.  
-> `run.py --docker` frees conflicting app ports (8080, 8081, 5173, …) automatically and waits for the Docker daemon.  
-> On Windows, scripts also stop lingering `docker-mcp.exe` / `docker-offload.exe` that can block Docker Desktop startup.
+### Prerequisites
 
-### 1.2 Setup (once after clone)
+| Tool | Why | Install |
+|------|-----|---------|
+| **Docker Desktop** (Windows/Mac) or **Docker Engine** (Linux) | Runs MySQL, Redis, Keycloak, Kafka, Java, frontends, RAG | https://www.docker.com/products/docker-desktop/ · Linux Engine: https://docs.docker.com/engine/install/ |
+| **Python 3.11+** | Only to run `setup.py` / `run.py` | https://www.python.org/downloads/ (Windows: tick “Add python.exe to PATH”) |
 
-**Windows**
+**Not needed on the host:** Java, Maven, Node (built inside Docker images).
+
+Also need: several GB free on the Docker data drive (usually `C:`). A full disk breaks builds.
+
+### Setup (once after clone)
+
+**Windows (PowerShell)**
 
 ```powershell
-python scripts\setup.py --docker
+python setup.py
 ```
 
 **Linux**
 
 ```bash
-python3 scripts/setup.py --docker
+python3 setup.py
 ```
 
-What it does: waits for Docker → downloads the GGUF model if missing → `mvn -DskipTests package` → **phased** `docker compose build` (safer for Docker Desktop RAM/disk).
+Equivalent: `python setup.py --docker`.
 
-When finished you should see: `SETUP COMPLETE (Docker mode)` and **NEED NOW: run…**
+What it does: waits for Docker → downloads the GGUF model if missing → phased `docker compose build` (Maven + npm **inside** images).
 
-### 1.3 Run
+Expect: `SETUP COMPLETE (Docker mode)`.
+
+### Run (every time)
 
 ```powershell
-python scripts\run.py --docker
+python run.py
 ```
 
 ```bash
-python3 scripts/run.py --docker
+python3 run.py
 ```
 
-On **first** start, MySQL creates an empty volume and imports all `databases/*.sql` automatically.
+What it does: `docker compose up -d` → waits for gateway/frontends/Keycloak → **seeds** `pp-admin` and invest `admin` → smoke checks.
 
-### 1.4 Stop
+MySQL dumps under `databases/` import automatically on the **first** empty Docker volume.  
+Host ports: MySQL **3307**, Redis **6380** (containers still use `mysql:3306` / `redis:6379`).
+
+### Stop
 
 ```powershell
-python scripts\run.py --docker --stop
+python run.py --stop
 ```
 
 ```bash
-python3 scripts/run.py --docker --stop
-# same as: docker compose down
+python3 run.py --stop
 ```
 
-### 1.5 Open the apps
+Same as `docker compose down` (volumes kept). Wipe data and re-import dumps next start:
+
+```bash
+docker compose down -v
+python run.py
+```
+
+### Open the apps
 
 See [Open the apps](#open-the-apps) below. Logs: `docker compose logs -f`
 
 ---
 
-# Method 2 — Scripts without Docker (native)
+## 1.B — Without Docker (native on the host)
 
-Local Java / Node / Python. MySQL + Redis on the machine. Keycloak + Kafka from `tools/` (downloaded if missing).  
+Local Java / Node / Python. MySQL + Redis on the machine. Keycloak + Kafka under `tools/` (downloaded by setup if missing).  
 Docker is **optional** and only used for llama.cpp chat answers.
 
-### 2.1 Prerequisites
+### Prerequisites (install exactly)
 
-| Tool | Version | Check |
-|------|---------|--------|
-| Java | 21 | `java -version` |
-| Maven | 3.9+ | `mvn -v` |
-| Node.js | 18+ | `node -v` |
-| Python | 3.11+ | `python --version` / `python3 --version` |
-| MySQL | 8.x or XAMPP | port `3306`, **root with EMPTY password** |
-| Redis | recent | `redis-cli ping` → `PONG` |
-| Docker | optional | only for llama.cpp chat |
-| Git | any | `git --version` |
+| # | Tool | Version | Download / install | Check |
+|---|------|---------|--------------------|--------|
+| 1 | **Git** | any | https://git-scm.com/downloads | `git --version` |
+| 2 | **Python** | **3.11+** | https://www.python.org/downloads/ | `python --version` / `python3 --version` |
+| 3 | **Java** | **21** | https://adoptium.net/temurin/releases/?version=21 | `java -version` |
+| 4 | **Maven** | **3.9+** | https://maven.apache.org/download.cgi → extract → add `bin` to PATH | `mvn -v` |
+| 5 | **Node.js** | **18+** (LTS) | https://nodejs.org/ | `node -v` · `npm -v` |
+| 6 | **MySQL 8** or **XAMPP** | 8.x | MySQL: https://dev.mysql.com/downloads/mysql/ · XAMPP: https://www.apachefriends.org/ | port **3306**, user **root**, **empty password** |
+| 7 | **Redis** | recent | Linux: `sudo apt install redis-server` · Windows: Memurai / Redis for Windows / WSL · https://redis.io/docs/latest/operate/oss_and_stack/install/install-redis/ | `redis-cli ping` → `PONG` |
+| 8 | **Docker** (optional) | recent | https://www.docker.com/products/docker-desktop/ | only for llama.cpp chat answers |
 
-Start **MySQL** (XAMPP: root / empty password) and **Redis** before setup/run.
+Start **MySQL** and **Redis** before setup/run.
 
-### 2.2 Setup (once after clone)
-
-**Windows**
+### Setup (once)
 
 ```powershell
-python scripts\setup.py
+python setup.py --native
 ```
-
-**Linux**
 
 ```bash
-python3 scripts/setup.py
+python3 setup.py --native
 ```
 
-What it does: checks tools → downloads Keycloak/Kafka if missing → **imports databases** (MySQL `root` / empty password) only if missing/empty → Maven → npm → RAG venv + model.
-
-When finished: `SETUP COMPLETE (native mode)` and **NEED NOW: run…**
+What it does: checks tools → downloads Keycloak/Kafka into `tools/` → imports `databases/*.sql` if schemas missing → `mvn package` → `npm install` → RAG venv + model.
 
 Force re-import of all SQL dumps:
 
 ```bash
-python scripts/setup.py --force-db-import
+python setup.py --native --force-db-import
 ```
 
-### 2.3 Run (every day)
+### Run / stop
 
 ```powershell
-python scripts\run.py
-python scripts\run.py --stop
+python run.py --native
+python run.py --native --stop
 ```
 
 ```bash
-python3 scripts/run.py
-python3 scripts/run.py --stop
+python3 run.py --native
+python3 run.py --native --stop
 ```
 
-`run.py` again imports any **missing** database before starting services.
+`run.py` seeds Keycloak portal accounts the same way as Docker mode.
 
 ---
 
-# Method 3 — Manual steps + Docker (full stack)
+# Method 2 — Manual (no Python scripts)
 
-Same result as Method 1, without calling `setup.py` / `run.py`.
+Same end result as Method 1, step by step.
 
-### 3.1 Install tools
+## 2.A — With Docker (manual)
+
+### Install
 
 1. Docker Desktop / Engine — https://www.docker.com/products/docker-desktop/  
-2. Java 21 — https://adoptium.net/  
-3. Maven 3.9+ — https://maven.apache.org/download.cgi  
-4. Python 3.11+ — https://www.python.org/downloads/ (needed only if you download the model with a script; you can also download the GGUF in a browser)
+2. (Optional) Python 3.11+ — only if you use `scripts/seed_keycloak_users.py` after start; otherwise create users in Keycloak UI.
 
-Stop local Keycloak/Kafka/apps if they use the same ports (`8081`, `9092`, `8080`, `5173`, …).  
-MySQL/Redis on the host may stay up — Docker maps them to **3307** / **6380** on the host.
+Stop local apps that use ports `8080`, `8081`, `5173`, `5174`, `9092`, …  
+Host MySQL/Redis may stay up — Compose publishes MySQL **3307** and Redis **6380**.
 
-### 3.2 Clone
+> No host Java / Maven / Node: images build JARs and frontends inside Docker.
+
+### Clone
 
 ```bash
 git clone https://github.com/Anass-rguigat/investissement-politique-publique.git
 cd investissement-politique-publique
 ```
 
-### 3.3 Download the LLM model (if missing)
+### LLM model (required for chat answers)
 
-Place this file:
+Place the file at:
 
 `investissement/invest-rag-assistant/models/Llama-3.2-3B-Instruct-Q4_K_M.gguf`
 
-Download URL:
+Download:
 
 https://huggingface.co/bartowski/Llama-3.2-3B-Instruct-GGUF/resolve/main/Llama-3.2-3B-Instruct-Q4_K_M.gguf
 
-Optional:
-
 ```bash
-# from project root
 mkdir -p investissement/invest-rag-assistant/models
-# then download the GGUF into that folder (browser or curl/wget)
-```
-
-Copy env file:
-
-```bash
+# download the GGUF into that folder (browser, curl, or wget)
 cp investissement/invest-rag-assistant/.env.example investissement/invest-rag-assistant/.env
-# Windows: copy investissement\invest-rag-assistant\.env.example investissement\invest-rag-assistant\.env
 ```
 
-### 3.4 Build backend JARs
-
-```bash
-mvn -DskipTests package
-```
-
-### 3.5 Build and start Docker
+### Build and start
 
 ```bash
 docker compose build
 docker compose up -d
 ```
 
-Databases: on the **first** empty MySQL volume, Compose mounts `databases/` into `/docker-entrypoint-initdb.d` and imports every `*.sql`.  
-MySQL login inside Docker: **root / root**.
+First empty MySQL volume imports every `databases/*.sql`. MySQL inside Docker: **root / root**.
 
-### 3.6 Check
+### Seed portal accounts (required for PP + Invest login)
+
+```bash
+python scripts/seed_keycloak_users.py
+# or: python3 scripts/seed_keycloak_users.py
+```
+
+Wait until Keycloak answers on http://localhost:8081 first.
+
+### Check / stop
 
 ```bash
 docker compose ps
 curl http://localhost:8080/actuator/health
-curl http://localhost:8100/health
 # browser: http://localhost:5173  and  http://localhost:5174
-```
 
-### 3.7 Stop
-
-```bash
 docker compose down
-```
-
-To wipe MySQL data and re-import dumps next time:
-
-```bash
-docker compose down -v
-docker compose up -d
+# wipe data: docker compose down -v && docker compose up -d && python scripts/seed_keycloak_users.py
 ```
 
 ---
 
-# Method 4 — Manual steps without Docker (native)
+## 2.B — Without Docker (manual native)
 
-Same result as Method 2, without calling the Python scripts.
-
-### 4.1 Install tools (download → install → PATH)
+### Install tools (download → install → PATH)
 
 | # | Tool | Where to get it | After install |
 |---|------|-----------------|---------------|
-| 1 | Java 21 | https://adoptium.net/ | `java -version` |
-| 2 | Maven 3.9+ | https://maven.apache.org/download.cgi → extract → add `bin` to PATH | `mvn -v` |
-| 3 | Node.js 18+ | https://nodejs.org/ (LTS) | `node -v` |
-| 4 | Python 3.11+ | https://www.python.org/downloads/ (Windows: tick “Add to PATH”) | `python --version` |
-| 5 | MySQL 8 or XAMPP | https://dev.mysql.com/downloads/mysql/ or https://www.apachefriends.org/ | port `3306`, **root / empty password** |
-| 6 | Redis | Windows: Memurai / Redis for Windows / WSL · Linux: `sudo apt install redis-server` | `redis-cli ping` → `PONG` |
+| 1 | Java 21 | https://adoptium.net/temurin/releases/?version=21 | `java -version` |
+| 2 | Maven 3.9+ | https://maven.apache.org/download.cgi | `mvn -v` |
+| 3 | Node.js 18+ LTS | https://nodejs.org/ | `node -v` |
+| 4 | Python 3.11+ | https://www.python.org/downloads/ | `python --version` |
+| 5 | MySQL 8 or XAMPP | https://dev.mysql.com/downloads/mysql/ or https://www.apachefriends.org/ | `:3306`, **root / empty password** |
+| 6 | Redis | https://redis.io/docs/latest/operate/oss_and_stack/install/install-redis/ · Linux: `sudo apt install redis-server` | `redis-cli ping` → `PONG` |
 | 7 | Git | https://git-scm.com/ | `git --version` |
-| 8 | Docker (optional) | https://www.docker.com/products/docker-desktop/ | only for llama.cpp chat |
+| 8 | Docker (optional) | https://www.docker.com/products/docker-desktop/ | llama.cpp chat only |
 
-Start MySQL (**root with empty password**) and Redis.
+Start MySQL (**root / empty password**) and Redis.
 
-### 4.2 Clone
+### Clone
 
 ```bash
 git clone https://github.com/Anass-rguigat/investissement-politique-publique.git
 cd investissement-politique-publique
 ```
 
-### 4.3 Keycloak + Kafka under `tools/`
+### Keycloak + Kafka under `tools/`
 
-If folders are incomplete, download and extract:
-
-- Keycloak **26.7.1** ZIP → extract to `tools/keycloak-26.7.1/`  
-  https://github.com/keycloak/keycloak/releases  
-- Kafka **4.3.1** → extract to `tools/kafka_2.13-4.3.1/`  
-  https://kafka.apache.org/downloads  
+- Keycloak **26.7.1** → `tools/keycloak-26.7.1/`  
+  https://github.com/keycloak/keycloak/releases/download/26.7.1/keycloak-26.7.1.zip  
+- Kafka **4.3.1** → `tools/kafka_2.13-4.3.1/`  
+  https://archive.apache.org/dist/kafka/4.3.1/kafka_2.13-4.3.1.tgz  
 
 **Windows short paths (recommended):**
 
@@ -283,9 +286,11 @@ mklink /J C:\keycloak "%CD%\tools\keycloak-26.7.1"
 mklink /J C:\kafka "%CD%\tools\kafka_2.13-4.3.1"
 ```
 
-### 4.4 Import databases (if they do not exist yet)
+Import realms from `infra/keycloak/realms/` into Keycloak if the realms are empty (or start Keycloak with the project import path used by the scripts).
 
-SQL files are in [`databases/`](./databases/). Each file creates its schema.
+### Import databases
+
+SQL files: [`databases/`](./databases/).
 
 | File | Schema |
 |------|--------|
@@ -325,15 +330,9 @@ done
 cd ..
 ```
 
-Verify:
+More: [`databases/README.md`](./databases/README.md).
 
-```bash
-mysql -uroot -e "SHOW DATABASES LIKE '%_db';"
-```
-
-More detail: [`databases/README.md`](./databases/README.md).
-
-### 4.5 Build backends + frontends
+### Build backends + frontends
 
 ```bash
 mvn -DskipTests package
@@ -341,11 +340,11 @@ cd frontends/fe-pp && npm install && cd ../..
 cd frontends/fe-invest && npm install && cd ../..
 ```
 
-### 4.6 RAG assistant (venv + model)
+### RAG assistant
 
 ```bash
 cd investissement/invest-rag-assistant
-# Download GGUF into models/Llama-3.2-3B-Instruct-Q4_K_M.gguf (see URL in Method 3.3)
+# Download GGUF into models/Llama-3.2-3B-Instruct-Q4_K_M.gguf (URL in §2.A)
 cp .env.example .env
 
 # Windows (long paths): prefer C:\rag-venv
@@ -355,15 +354,14 @@ C:\rag-venv\Scripts\pip install --extra-index-url https://download.pytorch.org/w
 C:\rag-venv\Scripts\python migration.py
 
 # Linux:
-# python3 -m venv .venv
-# source .venv/bin/activate
+# python3 -m venv .venv && source .venv/bin/activate
 # pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt
 # python migration.py
 
 cd ../..
 ```
 
-Optional LLM (chat answers):
+Optional LLM:
 
 ```bash
 cd investissement/invest-rag-assistant
@@ -371,26 +369,17 @@ docker compose -f docker-compose.llama.yml up -d
 cd ../..
 ```
 
-### 4.7 Start services (order)
+### Start services (order)
 
-1. MySQL `:3306` + Redis `:6379` (already up)  
-2. Keycloak `:8081` — from `tools/keycloak-26.7.1` (or `C:\keycloak`):  
-   `kc.bat start-dev --http-port=8081` / `./kc.sh start-dev --http-port=8081`  
-   (admin / admin). Realms: import from `infra/keycloak/realms/` if empty.  
-3. Kafka `:9092` — format storage once, then `kafka-server-start` with `log.dirs` pointing to `C:\kafka-data` or `~/kafka-data-pfe`  
-4. Eureka JAR `:8761` → Config JAR `:8888` → domain JARs → BFFs → API Gateway `:8080`  
+1. MySQL `:3306` + Redis `:6379`  
+2. Keycloak `:8081` — `tools/keycloak-26.7.1` (`kc.sh` / `kc.bat start-dev --http-port=8081`) — console `admin` / `admin`  
+3. Kafka `:9092`  
+4. Eureka `:8761` → Config `:8888` → domain JARs → BFFs → API Gateway `:8080`  
 5. Frontends: `npm run dev` in `frontends/fe-pp` (`:5173`) and `frontends/fe-invest` (`:5174`)  
-6. RAG: `python run.py` in `investissement/invest-rag-assistant` (`:8100`)
+6. RAG: Python `run.py` in `investissement/invest-rag-assistant` (`:8100`)  
+7. Seed logins: `python scripts/seed_keycloak_users.py`
 
-Easiest equivalent: after doing steps 4.1–4.6 once, you can still use:
-
-```bash
-# create the setup marker if you stayed fully manual:
-echo setup-ok> scripts\.setup-complete
-python scripts/run.py
-```
-
-Or keep starting each process yourself as above.
+Easiest after a one-time manual prepare: create `scripts/.setup-complete` with content `setup-ok` + `mode=native`, then `python run.py --native`.
 
 ---
 
@@ -401,7 +390,7 @@ Or keep starting each process yourself as above.
 | PP site + IMS | http://localhost:5173 | Connexion → `pp-admin` / `PpAdmin!2026xx` |
 | Invest site | http://localhost:5174 | Public catalog + chatbot |
 | Invest admin | http://localhost:5174/admin/login | `admin` / `Password123!` |
-| RAG documents | http://localhost:5174/admin/rag-documents | admin login |
+| RAG documents | http://localhost:5174/admin/rag-documents | invest admin |
 | Keycloak | http://localhost:8081/admin | `admin` / `admin` |
 | API Gateway | http://localhost:8080 | — |
 | Eureka | http://localhost:8761 | — |
@@ -410,20 +399,37 @@ Or keep starting each process yourself as above.
 
 ---
 
-## Quick command cheat sheet
+## Later: wipe laptop / containers, then restore
+
+```bash
+# optional cleanup on this machine
+docker compose down -v
+# remove the project folder
+
+# on any machine later
+git clone https://github.com/Anass-rguigat/investissement-politique-publique.git
+cd investissement-politique-publique
+python setup.py      # builds images + downloads model
+python run.py        # starts stack + imports data + creates accounts
+```
+
+Then open http://localhost:5173 and http://localhost:5174 with the accounts at the top of this README.
+
+---
+
+## Quick cheat sheet
 
 | Goal | Command |
 |------|---------|
 | Clone | `git clone https://github.com/Anass-rguigat/investissement-politique-publique.git` |
-| Setup Docker (scripts) | `python scripts/setup.py --docker` |
-| Run Docker (scripts) | `python scripts/run.py --docker` |
-| Stop Docker (scripts) | `python scripts/run.py --docker --stop` |
-| Setup native (scripts) | `python scripts/setup.py` |
-| Run native (scripts) | `python scripts/run.py` |
-| Stop native (scripts) | `python scripts/run.py --stop` |
-| Manual Docker up | `mvn -DskipTests package` → `docker compose build` → `docker compose up -d` |
-| Manual Docker down | `docker compose down` |
-| Force DB re-import (native) | `python scripts/setup.py --force-db-import` |
+| Setup Docker | `python setup.py` |
+| Run Docker | `python run.py` |
+| Stop Docker | `python run.py --stop` |
+| Setup native | `python setup.py --native` |
+| Run native | `python run.py --native` |
+| Stop native | `python run.py --native --stop` |
+| Manual Docker | `docker compose build` → `up -d` → `python scripts/seed_keycloak_users.py` |
+| Force DB re-import (native) | `python setup.py --native --force-db-import` |
 
 ---
 
@@ -432,7 +438,7 @@ Or keep starting each process yourself as above.
 ```
 Browser
   → Gateway :8080  (/pp/**  /invest/**  /audit/**  /rag/**)
-  → BFF (Keycloak + Redis SESSION cookie)
+  → BFF (Keycloak + Redis session cookie)
   → Microservices + invest-rag-assistant :8100
   → MySQL / Chroma / llama.cpp :8101
 ```
@@ -461,16 +467,17 @@ More: [`tools/README.md`](./tools/README.md) · [`databases/README.md`](./databa
 
 | Problem | Fix |
 |---------|-----|
-| `Setup was not completed` | Run Method 1 or 2 setup first |
-| Port 8081 / 9092 / 8080 busy (Docker) | Scripts free them automatically; or `python scripts/run.py --stop` |
-| Local MySQL stays on 3306 | Docker MySQL is on host **3307** (container still `mysql:3306`) |
-| Docker Desktop stuck / “Lingering processes” | Scripts kill `docker-mcp.exe` / `docker-offload.exe` before waiting. Or: Task Manager → End those tasks → restart Docker Desktop |
-| Docker I/O errors / daemon dies while building | **Free disk space on the system drive** (need several GB free). Then: restart Docker Desktop → `docker system prune -af` → re-run setup |
+| `Setup was not completed` | Run `python setup.py` (or `--native`) first |
+| Port 8081 / 9092 / 8080 busy (Docker) | `python run.py --stop`, then `python run.py` |
+| Local MySQL stays on 3306 | Docker MySQL is on host **3307** |
+| Docker Desktop stuck | Windows: end `docker-mcp.exe` / `docker-offload.exe` → restart Docker |
+| Docker I/O / daemon dies while building | Free disk space → restart Docker → `docker system prune -af` → `python setup.py` |
 | MySQL / Redis errors (native) | Start MySQL + Redis before setup/run |
-| Missing JAR | `mvn -DskipTests package` or re-run setup |
-| Databases empty | Method 2 `--force-db-import` or Method 3 `docker compose down -v` then up |
-| Chat never answers | Wait for `http://localhost:8101/health` or use full Docker |
-| MySQL access denied (native) | Use root with **empty** password (XAMPP); or set `MYSQL_ROOT_PASSWORD` / `MYSQL_EXE` |
+| Missing JAR | Native: `mvn -DskipTests package` or re-run setup. Docker: `python setup.py` |
+| Databases empty | Native: `--force-db-import`. Docker: `docker compose down -v` then `python run.py` |
+| Login fails after fresh Docker | Wait for Keycloak, then `python scripts/seed_keycloak_users.py` (or re-run `python run.py`) |
+| Chat never answers | Wait for http://localhost:8101/health ; ensure GGUF exists |
+| MySQL access denied (native) | root with **empty** password; or set `MYSQL_ROOT_PASSWORD` / `MYSQL_EXE` |
 | GGUF missing | Download into `investissement/invest-rag-assistant/models/` |
 
 ---
@@ -479,4 +486,4 @@ More: [`tools/README.md`](./tools/README.md) · [`databases/README.md`](./databa
 
 Java 21 · Spring Boot 3 · Spring Cloud Gateway · Eureka · Keycloak · Redis · MySQL · Kafka · React · FastAPI RAG · llama.cpp · Docker Compose
 
-OAuth clients: **BFF only**. Tokens stay in HttpOnly `SESSION` cookies.
+OAuth clients: **BFF only**. Tokens stay in HttpOnly session cookies (`PP_SESSION` / `INVEST_SESSION`).

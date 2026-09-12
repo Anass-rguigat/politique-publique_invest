@@ -4,7 +4,7 @@
  */
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { getApiBase, fetchSecteursContent, fetchRegionContent, fetchRegions } from '../api/contentApi';
+import { fetchSecteursContent, fetchRegionContent, fetchRegions } from '../api/contentApi';
 import { usePortailRefresh } from '../hooks/usePortailRefresh';
 
 const CACHE_KEY = 'api_sectors_regions_v14';
@@ -100,15 +100,11 @@ export function ApiSectorsRegionsProvider({ children }) {
   const [secteursContentRaw, setSecteursContentRaw] = useState(() => bootCache?.secteursContentRaw ?? []);
   const [regionsContentRaw, setRegionsContentRaw] = useState(() => bootCache?.regionsContentRaw ?? []);
   const [regionsRaw, setRegionsRaw] = useState(() => bootCache?.regionsRaw ?? []);
-  const [loading, setLoading] = useState(() => !!getApiBase() && !bootCache);
+  // Empty VITE_API_URL (same-origin via nginx) is valid — do not treat it as "API disabled".
+  const [loading, setLoading] = useState(() => !bootCache);
   const [error, setError] = useState(null);
 
   const loadContent = useCallback(async () => {
-    const base = getApiBase();
-    if (!base) {
-      setLoading(false);
-      return;
-    }
     setLoading(true);
     setError(null);
     try {

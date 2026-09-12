@@ -1046,13 +1046,7 @@
                     },
                     {
                         "id":  "542d670e-e549-4732-b0bf-84144495b181",
-                        "clientId":  "invest-cms-s2s",
-                        "name":  "invest-cms-s2s",
-                        "surrogateAuthRequired":  false,
-                        "enabled":  true,
-                        "alwaysDisplayInConsole":  false,
-                        "clientAuthenticatorType":  "client-secret",
-                        "secret":  "**********",
+                        "secret":  "invest-cms-s2s-secret-change-me",
                         "redirectUris":  [
 
                                          ],
@@ -1156,12 +1150,14 @@
                         "enabled":  true,
                         "alwaysDisplayInConsole":  false,
                         "clientAuthenticatorType":  "client-secret",
-                        "secret":  "**********",
+                        "secret":  "investment-bff-secret-change-me",
                         "redirectUris":  [
                                              "http://127.0.0.1:8083/login/oauth2/code/keycloak",
                                              "http://localhost:8080/invest/login/oauth2/code/keycloak",
                                              "http://127.0.0.1:8080/invest/login/oauth2/code/keycloak",
-                                             "http://localhost:8083/login/oauth2/code/keycloak"
+                                             "http://localhost:8083/login/oauth2/code/keycloak",
+                                             "http://localhost:5174/invest/login/oauth2/code/keycloak",
+                                             "http://127.0.0.1:5174/invest/login/oauth2/code/keycloak"
                                          ],
                         "webOrigins":  [
                                            "http://127.0.0.1:5174",

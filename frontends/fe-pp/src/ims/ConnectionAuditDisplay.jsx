@@ -7,7 +7,16 @@ import { connectionContextRowsFr } from "./auditLogPresentation";
  */
 export default function ConnectionAuditDisplay({ meta, variant = "full" }) {
   const rows = connectionContextRowsFr(meta);
-  if (rows.length === 0) return null;
+  if (rows.length === 0) {
+    if (variant === "full") {
+      return (
+        <p className="ind-section-desc" style={{ margin: 0 }}>
+          Aucun contexte de connexion enregistré pour cet événement.
+        </p>
+      );
+    }
+    return null;
+  }
 
   if (variant === "compact") {
     const m = meta || {};
@@ -57,13 +66,18 @@ export default function ConnectionAuditDisplay({ meta, variant = "full" }) {
   }
 
   return (
-    <dl className="ims-log-meta-dl ims-log-meta-dl--connection">
+    <div className="ind-details-grid ims-conn-full">
       {rows.map((row) => (
-        <div key={row.rawKey} className="ims-log-meta-row">
-          <dt>{row.label}</dt>
-          <dd className={row.isLong ? "ims-log-meta-pre" : ""}>{row.value}</dd>
+        <div
+          key={row.rawKey}
+          className={`ind-detail-item${row.isLong ? " ind-field-full" : ""}`}
+        >
+          <label>{row.label}</label>
+          <div className={`ind-detail-value${row.isLong ? " ind-detail-value--pre" : ""}`}>
+            {row.value}
+          </div>
         </div>
       ))}
-    </dl>
+    </div>
   );
 }

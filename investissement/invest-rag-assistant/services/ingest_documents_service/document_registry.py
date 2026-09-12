@@ -7,7 +7,7 @@ import logging
 
 from sqlmodel import Session, select
 
-from models.document_record import DocumentRecord
+from app_models.document_record import DocumentRecord
 
 logger = logging.getLogger(__name__)
 

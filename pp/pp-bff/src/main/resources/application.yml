@@ -6,7 +6,8 @@ server:
   servlet:
     session:
       cookie:
-        name: SESSION
+        # Distinct from investment-bff (INVEST_SESSION) — both apps share host localhost
+        name: PP_SESSION
         http-only: true
         secure: false
         same-site: lax
@@ -42,7 +43,8 @@ spring:
             client-secret: pp-bff-secret-change-me
             scope: openid,profile,email,roles
             authorization-grant-type: authorization_code
-            redirect-uri: "http://localhost:8080/pp/login/oauth2/code/{registrationId}"
+            # Callback via fe-pp nginx → same origin as SPA (/pp/api) so session cookie sticks
+            redirect-uri: "http://localhost:5173/pp/login/oauth2/code/{registrationId}"
             client-name: Connexion
             client-authentication-method: client_secret_basic
         provider:
@@ -72,6 +74,7 @@ app:
     realm: PP-REALM
     frontend-url: http://localhost:5173/ims
     post-logout-redirect-uri: http://localhost:5173/
+    login-url: http://localhost:5173/pp/oauth2/authorization/keycloak
   cors:
     allowed-origins:
       - http://localhost:5173

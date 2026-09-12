@@ -1,7 +1,23 @@
-# Generic Spring Boot JAR runtime
-FROM eclipse-temurin:21-jre-jammy
-WORKDIR /app
+# syntax=docker/dockerfile:1.6
+# Build Spring Boot JARs with Maven inside Docker — no host Java/Maven required.
+ARG MODULE
 ARG JAR_FILE
-COPY ${JAR_FILE} /app/app.jar
+
+FROM maven:3.9.9-eclipse-temurin-21-jammy AS build
+ARG MODULE
+WORKDIR /src
+
+COPY pom.xml ./
+COPY platform ./platform
+COPY pp ./pp
+COPY investissement ./investissement
+
+RUN --mount=type=cache,target=/root/.m2 \
+    mvn -pl "${MODULE}" -am -DskipTests package -q
+
+FROM eclipse-temurin:21-jre-jammy
+ARG JAR_FILE
+WORKDIR /app
+COPY --from=build /src/${JAR_FILE} /app/app.jar
 ENV JAVA_OPTS="-Xms256m -Xmx768m"
 ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar /app/app.jar"]

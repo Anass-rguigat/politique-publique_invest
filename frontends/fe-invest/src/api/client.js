@@ -28,9 +28,14 @@ export function clearResponseCache(whereFn) {
   }
 }
 
-/** API base URL (no trailing slash). */
-export const getApiBase = () =>
-  (import.meta.env.VITE_API_URL || "http://localhost:8080").replace(/\/$/, "");
+/** API base URL (no trailing slash). Empty string = same-origin (Docker nginx). */
+export const getApiBase = () => {
+  const raw = import.meta.env.VITE_API_URL;
+  if (raw === undefined || raw === null) {
+    return "http://localhost:8080/invest";
+  }
+  return String(raw).replace(/\/$/, "");
+};
 
 function parseMaxAgeSeconds(cacheControl) {
   if (!cacheControl) return null;
@@ -43,7 +48,9 @@ function parseMaxAgeSeconds(cacheControl) {
 function buildUrl(path, query) {
   const base = getApiBase();
   const pathNorm = path.replace(/^\//, "");
-  const url = new URL(`${base}/${pathNorm}`);
+  const url = base
+    ? new URL(`${base}/${pathNorm}`)
+    : new URL(`/${pathNorm}`, typeof window !== "undefined" ? window.location.origin : "http://localhost");
   Object.entries(query || {}).forEach(([k, v]) => {
     if (v != null && v !== "") url.searchParams.set(k, String(v));
   });

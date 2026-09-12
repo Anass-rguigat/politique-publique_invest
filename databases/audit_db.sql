@@ -1,13 +1,13 @@
--- MariaDB dump 10.19  Distrib 10.4.32-MariaDB, for Win64 (AMD64)
+-- MySQL dump 10.13  Distrib 8.0.46, for Linux (x86_64)
 --
 -- Host: localhost    Database: audit_db
 -- ------------------------------------------------------
--- Server version	10.4.32-MariaDB
+-- Server version	8.0.46
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
 /*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
 /*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
-/*!40101 SET NAMES utf8mb4 */;
+/*!50503 SET NAMES utf8mb4 */;
 /*!40103 SET @OLD_TIME_ZONE=@@TIME_ZONE */;
 /*!40103 SET TIME_ZONE='+00:00' */;
 /*!40014 SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0 */;
@@ -19,7 +19,7 @@
 -- Current Database: `audit_db`
 --
 
-CREATE DATABASE /*!32312 IF NOT EXISTS*/ `audit_db` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci */;
+CREATE DATABASE /*!32312 IF NOT EXISTS*/ `audit_db` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci */ /*!80016 DEFAULT ENCRYPTION='N' */;
 
 USE `audit_db`;
 
@@ -29,20 +29,20 @@ USE `audit_db`;
 
 DROP TABLE IF EXISTS `audit_event`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `audit_event` (
-  `id` bigint(20) NOT NULL AUTO_INCREMENT,
-  `source_system` varchar(32) NOT NULL,
-  `legacy_id` varchar(64) DEFAULT NULL,
-  `user_id` varchar(80) DEFAULT NULL,
-  `username` varchar(120) DEFAULT NULL,
-  `action` varchar(100) NOT NULL,
-  `entity_type` varchar(100) DEFAULT NULL,
-  `entity_id` varchar(100) DEFAULT NULL,
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `source_system` varchar(32) COLLATE utf8mb4_general_ci NOT NULL,
+  `legacy_id` varchar(64) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `user_id` varchar(80) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `username` varchar(120) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `action` varchar(100) COLLATE utf8mb4_general_ci NOT NULL,
+  `entity_type` varchar(100) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `entity_id` varchar(100) COLLATE utf8mb4_general_ci DEFAULT NULL,
   `event_at` datetime(6) NOT NULL,
-  `meta` longtext DEFAULT NULL,
-  `correlation_id` varchar(64) DEFAULT NULL,
-  `created_at` datetime(6) NOT NULL DEFAULT current_timestamp(6),
+  `meta` longtext COLLATE utf8mb4_general_ci,
+  `correlation_id` varchar(64) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_source_legacy` (`source_system`,`legacy_id`),
   KEY `idx_action` (`action`),
@@ -62,6 +62,10 @@ LOCK TABLES `audit_event` WRITE;
 UNLOCK TABLES;
 
 --
+-- Dumping events for database 'audit_db'
+--
+
+--
 -- Dumping routines for database 'audit_db'
 --
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
@@ -74,4 +78,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-08-20 20:39:18
+-- Dump completed on 2026-09-12  0:18:34

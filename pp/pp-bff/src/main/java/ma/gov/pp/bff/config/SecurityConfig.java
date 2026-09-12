@@ -121,7 +121,11 @@ public class SecurityConfig {
                                 },
                                 apiOrJson)
                         .defaultAuthenticationEntryPointFor(
-                                new LoginUrlAuthenticationEntryPoint("/oauth2/authorization/keycloak"),
+                                new LoginUrlAuthenticationEntryPoint(
+                                        appProperties.getBff().getLoginUrl() != null
+                                                && !appProperties.getBff().getLoginUrl().isBlank()
+                                                ? appProperties.getBff().getLoginUrl()
+                                                : "/oauth2/authorization/keycloak"),
                                 new NegatedRequestMatcher(apiOrJson)))
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(csrfRepo)
@@ -132,11 +136,16 @@ public class SecurityConfig {
                                 "/api/auth/logout"
                         ))
                 .oauth2Login(oauth2 -> oauth2
-                        .loginPage("/oauth2/authorization/keycloak")
+                        .loginPage(appProperties.getBff().getLoginUrl() != null
+                                && !appProperties.getBff().getLoginUrl().isBlank()
+                                ? appProperties.getBff().getLoginUrl()
+                                : "/oauth2/authorization/keycloak")
                         .authorizationEndpoint(endpoint -> endpoint
                                 .authorizationRequestResolver(pkceResolver()))
                         .successHandler(successHandler())
                         .failureHandler((request, response, exception) -> {
+                            org.slf4j.LoggerFactory.getLogger(SecurityConfig.class)
+                                    .warn("OAuth2 login failed: {}", exception.toString());
                             HttpSession session = request.getSession(false);
                             boolean silent = session != null && "1".equals(session.getAttribute(ATTR_SILENT));
                             if (session != null) {
@@ -158,7 +167,7 @@ public class SecurityConfig {
                         .logoutSuccessHandler(oidcLogoutSuccessHandler())
                         .invalidateHttpSession(true)
                         .clearAuthentication(true)
-                        .deleteCookies("SESSION", "XSRF-TOKEN"))
+                        .deleteCookies("PP_SESSION", "XSRF-TOKEN"))
                 .sessionManagement(session -> session
                         .sessionFixation().migrateSession());
 

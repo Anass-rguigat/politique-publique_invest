@@ -10,19 +10,19 @@ import org.mapstruct.Named;
 @Mapper(componentModel = "spring", implementationName = "UserAdminMapperImpl")
 public interface UserMapper {
 
-    @Mapping(target = "role", source = "role.name")
+    @Mapping(target = "role", expression = "java(user.getRole() != null ? user.getRole().getName() : null)")
     @Mapping(target = "roleId", source = "roleId")
-    @Mapping(target = "departmentName", source = "department.name")
-    @Mapping(target = "departmentAbbr", source = "department.abbr")
+    @Mapping(target = "departmentName", expression = "java(user.getDepartment() != null ? user.getDepartment().getName() : null)")
+    @Mapping(target = "departmentAbbr", expression = "java(user.getDepartment() != null ? user.getDepartment().getAbbr() : null)")
     @Mapping(target = "isActive", source = "active")
     @Mapping(target = "createdAt", source = "createdAt", qualifiedByName = "instantToIso")
     @Mapping(target = "updatedAt", source = "updatedAt", qualifiedByName = "instantToIso")
     UserResponse toResponse(User user);
 
-    @Mapping(target = "role", source = "role.name")
+    @Mapping(target = "role", expression = "java(user.getRole() != null ? user.getRole().getName() : null)")
     @Mapping(target = "roleId", source = "roleId")
-    @Mapping(target = "departmentName", source = "department.name")
-    @Mapping(target = "departmentAbbr", source = "department.abbr")
+    @Mapping(target = "departmentName", expression = "java(user.getDepartment() != null ? user.getDepartment().getName() : null)")
+    @Mapping(target = "departmentAbbr", expression = "java(user.getDepartment() != null ? user.getDepartment().getAbbr() : null)")
     @Mapping(target = "isActive", source = "active")
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)

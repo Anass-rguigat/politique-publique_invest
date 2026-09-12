@@ -1,6 +1,6 @@
 import { apiFetch } from "./api";
 
-const API_BASE = import.meta.env.VITE_IMS_API_URL || "http://localhost:5000/api";
+const API_BASE = import.meta.env.VITE_IMS_API_URL || "/pp/api";
 
 export async function obsPublicFetch(path, { year, noCache = false } = {}) {
   const params = new URLSearchParams();

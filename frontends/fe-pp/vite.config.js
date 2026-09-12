@@ -6,6 +6,22 @@ export default defineConfig({
   plugins: [tailwindcss(), react()],
   server: {
     port: 5173,
+    proxy: {
+      "/pp": {
+        target: "http://127.0.0.1:8080",
+        changeOrigin: true,
+      },
+      "/api": {
+        target: "http://127.0.0.1:8080",
+        changeOrigin: true,
+        rewrite: (path) => `/pp${path}`,
+      },
+      "/socket.io": {
+        target: "http://127.0.0.1:5097",
+        changeOrigin: true,
+        ws: true,
+      },
+    },
     warmup: {
       clientFiles: [
         "./src/main.jsx",

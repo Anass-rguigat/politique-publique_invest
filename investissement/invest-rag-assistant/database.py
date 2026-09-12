@@ -1,7 +1,7 @@
 from config import settings
 from helpers.log import get_logger
 from sqlalchemy import Engine, event, text
-from sqlmodel import create_engine
+from sqlmodel import SQLModel, create_engine
 
 logger = get_logger(__name__)
 
@@ -38,6 +38,15 @@ def init_db_engine(verbose: bool = False, **kwargs):
         cursor = dbapi_connection.cursor()
         cursor.execute("PRAGMA journal_mode=WAL;")
         cursor.close()
+
+    # Ensure registry tables exist (Docker volume may ship an empty registry.db).
+    try:
+        import app_models.document_record  # noqa: F401 — register metadata
+        SQLModel.metadata.create_all(engine)
+        logger.info("Document registry schema ready.")
+    except Exception as e:
+        logger.error(f"Failed to create document registry schema: {e}")
+        raise
 
     return engine
 

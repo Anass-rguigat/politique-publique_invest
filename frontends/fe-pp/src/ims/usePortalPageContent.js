@@ -87,7 +87,7 @@ export function resolvePortalAssetUrl(path) {
   if (/^https?:\/\//i.test(path)) return path;
   const managed = obsPublicPortalAssetUrl(path);
   if (managed) return managed;
-  const API_BASE = import.meta.env.VITE_IMS_API_URL || "http://localhost:5000/api";
+  const API_BASE = import.meta.env.VITE_IMS_API_URL || "/pp/api";
   if (path.startsWith("uploads/")) return `${API_BASE.replace(/\/api\/?$/, "")}/${path}`;
   return path;
 }

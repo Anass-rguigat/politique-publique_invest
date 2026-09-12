@@ -1091,13 +1091,7 @@
                     },
                     {
                         "id":  "957e838c-6112-4204-8abb-05a73ec04d91",
-                        "clientId":  "pp-admin-s2s",
-                        "name":  "pp-admin-s2s",
-                        "surrogateAuthRequired":  false,
-                        "enabled":  true,
-                        "alwaysDisplayInConsole":  false,
-                        "clientAuthenticatorType":  "client-secret",
-                        "secret":  "**********",
+                        "secret":  "pp-admin-s2s-secret-change-me",
                         "redirectUris":  [
 
                                          ],
@@ -1149,7 +1143,7 @@
                         "enabled":  true,
                         "alwaysDisplayInConsole":  false,
                         "clientAuthenticatorType":  "client-secret",
-                        "secret":  "**********",
+                        "secret":  "pp-bff-secret-change-me",
                         "redirectUris":  [
                                              "http://127.0.0.1:8082/login/oauth2/code/keycloak",
                                              "http://localhost:8080/pp/login/oauth2/code/keycloak",

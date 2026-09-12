@@ -19,11 +19,10 @@ torch~=2.10.0
 sentence-transformers~=5.1.2
 
 # Document parsing (without heaviest OCR extras)
+# Let unstructured pull compatible python-docx / pypdf; avoid conflicting pins.
 unstructured[md,pdf,docx,pptx,xlsx,csv]~=0.20.2
 openpyxl~=3.1.5
 pandas~=2.2.3
-pypdf~=5.1.0
-python-docx~=1.1.2
 
 transformers~=4.57.6
 numpy~=2.4.4

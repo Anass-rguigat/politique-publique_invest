@@ -794,11 +794,13 @@ public class ObsObservatoireAdminServiceImpl implements ObsObservatoireAdminServ
     public Map<String, Object> adminPageContentGet(String pageKey) {
         if (!ObsPortalPages.isValid(pageKey)) throw new NotFoundException("Page introuvable");
         ObsPortalPageContent row = pageContentRepository.findByPageKey(pageKey).orElse(null);
-        return Map.of(
-                "page_key", pageKey,
-                "label", ObsPortalPages.LABELS.get(pageKey),
-                "content", publicService.getPageContent(pageKey),
-                "updated_at", row != null && row.getUpdatedAt() != null ? row.getUpdatedAt().toString() : null);
+        // LinkedHashMap: Map.of rejects null values (updated_at when page never saved).
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("page_key", pageKey);
+        out.put("label", ObsPortalPages.LABELS.get(pageKey));
+        out.put("content", publicService.getPageContent(pageKey));
+        out.put("updated_at", row != null && row.getUpdatedAt() != null ? row.getUpdatedAt().toString() : null);
+        return out;
     }
 
     @Override

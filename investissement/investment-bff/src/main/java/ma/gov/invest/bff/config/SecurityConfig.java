@@ -18,18 +18,27 @@ import org.springframework.security.oauth2.core.oidc.user.OidcUserAuthority;
 import org.springframework.security.oauth2.core.user.OAuth2UserAuthority;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
+import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationSuccessHandler;
 import org.springframework.security.web.authentication.logout.LogoutSuccessHandler;
 import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
+import org.springframework.security.web.util.matcher.MediaTypeRequestMatcher;
+import org.springframework.security.web.util.matcher.NegatedRequestMatcher;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
+import org.springframework.web.accept.HeaderContentNegotiationStrategy;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.MediaType;
 
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
 import java.util.Collection;
@@ -45,6 +54,8 @@ import java.util.Set;
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
+
+    private static final Logger log = LoggerFactory.getLogger(SecurityConfig.class);
 
     private final AppProperties appProperties;
     private final ClientRegistrationRepository clientRegistrationRepository;
@@ -69,6 +80,16 @@ public class SecurityConfig {
         CsrfTokenRequestAttributeHandler csrfHandler = new CsrfTokenRequestAttributeHandler();
         csrfHandler.setCsrfRequestAttributeName("_csrf");
 
+        // SPA / fetch must get 401 JSON — never a 302 to Keycloak (CORS from localhost:5174).
+        RequestMatcher apiPath = request -> {
+            String uri = request.getRequestURI();
+            return uri != null && uri.startsWith("/api/");
+        };
+        MediaTypeRequestMatcher jsonAccept = new MediaTypeRequestMatcher(
+                new HeaderContentNegotiationStrategy(), MediaType.APPLICATION_JSON);
+        jsonAccept.setUseEquals(false);
+        RequestMatcher apiOrJson = new OrRequestMatcher(apiPath, jsonAccept);
+
         http
                 .cors(Customizer.withDefaults())
                 .authorizeHttpRequests(auth -> auth
@@ -86,11 +107,24 @@ public class SecurityConfig {
                                 "/api/public/parcours/**",
                                 "/api/health",
                                 "/api/csrf",
+                                "/api/me",
                                 "/api/auth/logout",
                                 "/error",
                                 "/login"
                         ).permitAll()
                         .anyRequest().authenticated())
+                .exceptionHandling(ex -> ex
+                        .defaultAuthenticationEntryPointFor(
+                                (request, response, authException) -> {
+                                    response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                                    response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                                    response.getWriter().write(
+                                            "{\"authenticated\":false,\"error\":\"unauthorized\"}");
+                                },
+                                apiOrJson)
+                        .defaultAuthenticationEntryPointFor(
+                                new LoginUrlAuthenticationEntryPoint(appProperties.getBff().getLoginUrl()),
+                                new NegatedRequestMatcher(apiOrJson)))
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(csrfRepo)
                         .csrfTokenRequestHandler(csrfHandler)
@@ -107,15 +141,18 @@ public class SecurityConfig {
                                 "/api/admin/**"
                         ))
                 .oauth2Login(oauth2 -> oauth2
-                        .loginPage("/oauth2/authorization/keycloak")
+                        // Absolute gateway URL — relative /oauth2/... becomes http://investment-bff:8083/... behind lb://
+                        .loginPage(appProperties.getBff().getLoginUrl())
                         .authorizationEndpoint(endpoint -> endpoint
                                 .authorizationRequestResolver(pkceResolver()))
                         .userInfoEndpoint(userInfo -> userInfo
                                 .userAuthoritiesMapper(keycloakAuthoritiesMapper()))
                         .successHandler(successHandler())
-                        .failureHandler((request, response, exception) ->
-                                response.sendRedirect(
-                                        appProperties.getBff().getFrontendUrl() + "/login?error=oauth")))
+                        .failureHandler((request, response, exception) -> {
+                            log.warn("OAuth2 login failed: {}", exception.toString());
+                            response.sendRedirect(
+                                    appProperties.getBff().getFrontendUrl() + "/login?error=oauth");
+                        }))
                 .logout(logout -> logout
                         .logoutRequestMatcher(new OrRequestMatcher(
                                 new AntPathRequestMatcher("/api/auth/logout", "GET"),
@@ -125,7 +162,7 @@ public class SecurityConfig {
                         .logoutSuccessHandler(oidcLogoutSuccessHandler())
                         .invalidateHttpSession(true)
                         .clearAuthentication(true)
-                        .deleteCookies("SESSION", "XSRF-TOKEN"))
+                        .deleteCookies("INVEST_SESSION", "XSRF-TOKEN"))
                 .sessionManagement(session -> session
                         .sessionFixation().migrateSession());
 

@@ -2,11 +2,12 @@
 """
 Start or stop the full local stack (Windows + Linux).
 
-Usage:
-  python scripts/run.py                 # native (no full-stack Docker)
-  python scripts/run.py --stop
-  python scripts/run.py --docker        # full stack via docker compose
-  python scripts/run.py --docker --stop
+From project root (recommended):
+  python run.py              # Docker if setup was Docker / Docker available
+  python run.py --stop
+  python run.py --docker     # force Docker compose stack
+  python run.py --native     # force native (local MySQL/Redis/JARs)
+  python run.py --native --stop
 """
 
 from __future__ import annotations
@@ -113,6 +114,23 @@ def wait_port(port: int, seconds: int = 90) -> bool:
         if port_open(port):
             return True
         time.sleep(0.8)
+    return False
+
+
+def wait_http(url: str, seconds: int = 180, ok_codes: tuple[int, ...] = (200, 302)) -> bool:
+    """Wait until URL returns one of ok_codes (avoids declaring Ready while BFFs are still starting)."""
+    deadline = time.time() + seconds
+    while time.time() < deadline:
+        try:
+            import urllib.request
+
+            req = urllib.request.Request(url, method="GET")
+            with urllib.request.urlopen(req, timeout=5) as resp:
+                if resp.status in ok_codes:
+                    return True
+        except Exception:
+            pass
+        time.sleep(2)
     return False
 
 
@@ -234,7 +252,7 @@ def ensure_kafka_config(kf: Path) -> Path:
     src = kf / "config" / "server.properties"
     dest = kf / "config" / "server-local.properties"
     if not src.exists():
-        fail(f"Missing {src} — run: python scripts/setup.py")
+        fail(f"Missing {src} — run: python setup.py")
     text = read_text_auto(src)
     # Strip leftover NULs if a bad encoding slipped through
     text = text.replace("\x00", "")
@@ -398,7 +416,7 @@ def start_jar(name: str, port: int, rel_jar: str, rel_wd: str) -> None:
     jar = ROOT / rel_jar
     wd = ROOT / rel_wd
     if not jar.exists():
-        fail(f"Missing JAR {jar}\nRun first: python scripts/setup.py")
+        fail(f"Missing JAR {jar}\nRun first: python setup.py")
     log(f"[start] {name} -> :{port}")
     log_file = LOG_DIR / f"{name}.log"
     start_detached(name, wd, ["java", "-jar", str(jar)], log_file, extra_env=spring_db_env())
@@ -435,7 +453,7 @@ def start_llama() -> None:
         return
     if not which("docker"):
         log("[warn] Docker missing — native mode continues without LLM (chat may not answer)")
-        log("       Use full Docker stack instead: python scripts/run.py --docker")
+        log("       Use full Docker stack instead: python run.py --docker")
         return
     rag = ROOT / "investissement" / "invest-rag-assistant"
     compose = rag / "docker-compose.llama.yml"
@@ -444,7 +462,7 @@ def start_llama() -> None:
         return
     gguf = rag / "models" / "Llama-3.2-3B-Instruct-Q4_K_M.gguf"
     if not gguf.exists():
-        log("[warn] GGUF model missing — run: python scripts/setup.py")
+        log("[warn] GGUF model missing — run: python setup.py")
         return
     log("[start] llama.cpp -> :8101 (background warm-up)")
     subprocess.run(
@@ -461,7 +479,7 @@ def start_rag() -> None:
         return
     py = rag_python()
     if not py.exists():
-        log("[warn] RAG venv missing — run: python scripts/setup.py")
+        log("[warn] RAG venv missing — run: python setup.py")
         return
     rag = ROOT / "investissement" / "invest-rag-assistant"
     run_py = rag / "run.py"
@@ -485,7 +503,7 @@ def free_docker_app_ports() -> None:
         fail(
             "These ports are still in use and block Docker: "
             + ", ".join(f":{p}" for p in still)
-            + "\nStop the native stack first: python scripts/run.py --stop"
+            + "\nStop the native stack first: python run.py --stop"
         )
     log("[OK] Conflicting ports freed")
 
@@ -503,6 +521,38 @@ def stop_docker() -> None:
     log("Done. Docker volumes (MySQL data, Kafka) were kept.")
 
 
+def seed_portal_accounts(*, required: bool = True) -> None:
+    """Create README login users + align BFF client secrets/redirect URIs in Keycloak."""
+    seed = ROOT / "scripts" / "seed_keycloak_users.py"
+    if not seed.is_file():
+        msg = (
+            "Missing scripts/seed_keycloak_users.py — portal logins will not work.\n"
+            "Restore that file from the repository."
+        )
+        if required:
+            fail(msg)
+        log(f"[WARN] {msg}")
+        return
+
+    log("Seeding Keycloak portal admin users (pp-admin + invest admin)...")
+    last_rc = 1
+    for attempt in range(1, 6):
+        last_rc = subprocess.run([sys.executable, str(seed)], cwd=str(ROOT)).returncode
+        if last_rc == 0:
+            log("[OK] Portal accounts ready")
+            return
+        log(f"[WARN] Keycloak seed attempt {attempt}/5 failed (rc={last_rc}) — retrying…")
+        time.sleep(5)
+    msg = (
+        "Keycloak user seed failed — login accounts are not ready.\n"
+        f"  Re-run: {sys.executable} scripts/seed_keycloak_users.py\n"
+        "  (or: python run.py again once Keycloak is up)"
+    )
+    if required:
+        fail(msg)
+    log(f"[WARN] {msg}")
+
+
 def start_docker() -> None:
     started = time.time()
     os.chdir(ROOT)
@@ -510,7 +560,7 @@ def start_docker() -> None:
         fail(
             "Setup was not completed yet.\n"
             "Run first:\n"
-            "  python scripts/setup.py --docker\n"
+            "  python setup.py\n"
             "Then run this again."
         )
     wait_for_docker(180)
@@ -527,11 +577,7 @@ def start_docker() -> None:
 
     gguf = ROOT / "investissement" / "invest-rag-assistant" / "models" / "Llama-3.2-3B-Instruct-Q4_K_M.gguf"
     if not gguf.exists():
-        fail("GGUF model missing — run: python scripts/setup.py --docker")
-
-    jar = ROOT / "platform" / "api-gateway" / "target" / "api-gateway-1.0.0-SNAPSHOT.jar"
-    if not jar.exists():
-        fail("JARs missing — run: python scripts/setup.py --docker")
+        fail("GGUF model missing — run: python setup.py")
 
     free_docker_app_ports()
 
@@ -543,7 +589,7 @@ def start_docker() -> None:
         fail(
             "docker compose up failed.\n"
             "Check: docker compose logs --tail=80\n"
-            "If an image is missing: python scripts/setup.py --docker"
+            "If an image is missing: python setup.py"
         )
 
     log("Waiting for gateway :8080 and frontends...")
@@ -553,6 +599,38 @@ def start_docker() -> None:
     wait_port(5174, 180)
     wait_port(8100, 240)
     wait_port(8081, 180)
+    log("Waiting for PP + Invest BFFs via gateway (OAuth/login ready)...")
+    if not wait_http("http://localhost:8080/pp/api/me", 240, (200,)):
+        log("[WARN] PP BFF not ready on /pp/api/me — login may 503 until it finishes starting")
+    if not wait_http("http://localhost:8080/invest/api/me", 240, (200,)):
+        log("[WARN] Invest BFF not ready on /invest/api/me — login may 503 until it finishes starting")
+    if not wait_http("http://localhost:8080/pp/oauth2/authorization/keycloak", 120, (302,)):
+        log("[WARN] PP OAuth start did not return 302 — check: docker compose logs pp-bff api-gateway")
+    if not wait_http("http://localhost:8080/invest/oauth2/authorization/keycloak", 120, (302,)):
+        log("[WARN] Invest OAuth start did not return 302 — check: docker compose logs investment-bff api-gateway")
+    # Also verify same-origin FE proxies (what the browser uses after login)
+    if not wait_http("http://localhost:5174/invest/oauth2/authorization/keycloak", 90, (302,)):
+        log("[WARN] Invest FE OAuth proxy not ready — check: docker compose logs fe-invest")
+    if not wait_http("http://localhost:5173/pp/oauth2/authorization/keycloak", 90, (302,)):
+        log("[WARN] PP FE OAuth proxy not ready — check: docker compose logs fe-pp")
+
+    seed_portal_accounts(required=True)
+
+    # Lightweight smoke — catch broken gateway/FE before declaring Ready
+    smoke_ok = True
+    for label, url, codes in [
+        ("PP /me", "http://localhost:5173/pp/api/me", (200,)),
+        ("Invest /me", "http://localhost:5174/api/me", (200,)),
+        ("Invest portail", "http://localhost:5174/api/portail/health", (200, 404)),
+    ]:
+        if wait_http(url, 30, codes):
+            log(f"[OK] smoke {label}")
+        else:
+            log(f"[WARN] smoke {label} failed ({url})")
+            smoke_ok = False
+    if not smoke_ok:
+        log("[WARN] Some smoke checks failed — apps may still be warming up; retry login in 1–2 min")
+
     elapsed = int(time.time() - started)
     log("")
     log(f"=== Ready — Docker ({elapsed}s) ===")
@@ -563,7 +641,7 @@ def start_docker() -> None:
     log("Keycloak:       http://localhost:8081/admin         (admin / admin)")
     log("Gateway:        http://localhost:8080")
     log("RAG:            http://localhost:8100/health")
-    log("Stop:           python scripts/run.py --docker --stop")
+    log("Stop:           python run.py --stop")
     log("Logs:           docker compose logs -f")
 
 
@@ -594,7 +672,7 @@ def start_all() -> None:
         fail(
             "Setup was not completed yet.\n"
             "Run first:\n"
-            "  python scripts/setup.py\n"
+            "  python setup.py\n"
             "Then run this again."
         )
 
@@ -637,14 +715,14 @@ def start_all() -> None:
     kc = keycloak_home()
     kf = kafka_home()
     if not ((kc / "bin" / ("kc.bat" if IS_WIN else "kc.sh")).exists()):
-        fail("Keycloak not found — run: python scripts/setup.py")
+        fail("Keycloak not found — run: python setup.py")
     kafka_start = (
         kf / "bin" / "windows" / "kafka-server-start.bat"
         if IS_WIN
         else kf / "bin" / "kafka-server-start.sh"
     )
     if not kafka_start.exists():
-        fail("Kafka not found — run: python scripts/setup.py")
+        fail("Kafka not found — run: python setup.py")
 
     props = ensure_kafka_config(kf)
 
@@ -660,6 +738,7 @@ def start_all() -> None:
         fail("Kafka did not open :9092 — see docs/inventory/kafka.log")
     log("OK Keycloak :8081  Kafka :9092")
     ensure_topics(kf)
+    seed_portal_accounts(required=True)
 
     # Eureka then config then the rest
     start_jar(*JARS[0])
@@ -711,20 +790,48 @@ def start_all() -> None:
     log("RAG assistant:  http://localhost:8100/health")
     log("RAG admin UI:   http://localhost:5174/admin/rag-documents")
     log("Eureka:         http://localhost:8761")
-    log("Stop:           python scripts/run.py --stop")
+    log("Stop:           python run.py --stop")
     log("Logs:           docs/inventory/*.log")
+
+
+def setup_mode() -> str:
+    """Read mode written by setup.py (docker|native)."""
+    if not SETUP_MARKER.exists():
+        return ""
+    try:
+        text = SETUP_MARKER.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+    for line in text.splitlines():
+        if line.startswith("mode="):
+            return line.split("=", 1)[1].strip()
+    return ""
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Start/stop the full PFE stack")
     parser.add_argument("--stop", action="store_true", help="Stop all managed services")
-    parser.add_argument(
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
         "--docker",
         action="store_true",
-        help="Use full-stack Docker Compose (see docker-compose.yml)",
+        help="Use full-stack Docker Compose (default after setup.py Docker mode)",
+    )
+    mode.add_argument(
+        "--native",
+        action="store_true",
+        help="Use native processes (Java/Node) instead of Docker Compose",
     )
     args = parser.parse_args()
-    if args.docker:
+
+    saved = setup_mode()
+    use_docker = args.docker or (not args.native and saved == "docker")
+    if not args.docker and not args.native and not saved and which("docker"):
+        # Fresh clone mistake: ran run.py before setup — still prefer Docker if present
+        use_docker = True
+        log("[info] No setup marker yet — Docker available; using Docker mode. Prefer: python setup.py first.")
+
+    if use_docker:
         if args.stop:
             stop_docker()
         else:

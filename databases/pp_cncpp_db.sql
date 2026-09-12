@@ -1,13 +1,13 @@
--- MariaDB dump 10.19  Distrib 10.4.32-MariaDB, for Win64 (AMD64)
+-- MySQL dump 10.13  Distrib 8.0.46, for Linux (x86_64)
 --
 -- Host: localhost    Database: pp_cncpp_db
 -- ------------------------------------------------------
--- Server version	10.4.32-MariaDB
+-- Server version	8.0.46
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
 /*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
 /*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
-/*!40101 SET NAMES utf8mb4 */;
+/*!50503 SET NAMES utf8mb4 */;
 /*!40103 SET @OLD_TIME_ZONE=@@TIME_ZONE */;
 /*!40103 SET TIME_ZONE='+00:00' */;
 /*!40014 SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0 */;
@@ -19,7 +19,7 @@
 -- Current Database: `pp_cncpp_db`
 --
 
-CREATE DATABASE /*!32312 IF NOT EXISTS*/ `pp_cncpp_db` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci */;
+CREATE DATABASE /*!32312 IF NOT EXISTS*/ `pp_cncpp_db` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci */ /*!80016 DEFAULT ENCRYPTION='N' */;
 
 USE `pp_cncpp_db`;
 
@@ -29,21 +29,22 @@ USE `pp_cncpp_db`;
 
 DROP TABLE IF EXISTS `audit_logs`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `audit_logs` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `user_id` int(11) DEFAULT NULL,
-  `action` varchar(100) NOT NULL,
-  `entity_type` varchar(100) NOT NULL,
-  `entity_id` varchar(100) NOT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
+  `user_id` int DEFAULT NULL,
+  `action` varchar(100) COLLATE utf8mb4_general_ci NOT NULL,
+  `entity_type` varchar(100) COLLATE utf8mb4_general_ci NOT NULL,
+  `entity_id` varchar(100) COLLATE utf8mb4_general_ci NOT NULL,
   `timestamp` datetime NOT NULL,
-  `meta` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`meta`)),
+  `meta` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin,
   PRIMARY KEY (`id`),
   KEY `ix_audit_logs_action` (`action`),
   KEY `ix_audit_logs_entity_type` (`entity_type`),
   KEY `ix_audit_logs_user_id` (`user_id`),
   KEY `ix_audit_logs_entity_id` (`entity_id`),
-  KEY `ix_audit_logs_timestamp` (`timestamp`)
+  KEY `ix_audit_logs_timestamp` (`timestamp`),
+  CONSTRAINT `audit_logs_chk_1` CHECK (json_valid(`meta`))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -62,20 +63,20 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `checklist_adoption_submissions`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `checklist_adoption_submissions` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `politique_publique_id` int(11) DEFAULT NULL,
-  `user_id` int(11) NOT NULL,
-  `department_id` int(11) NOT NULL,
-  `status` varchar(32) NOT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
+  `politique_publique_id` int DEFAULT NULL,
+  `user_id` int NOT NULL,
+  `department_id` int NOT NULL,
+  `status` varchar(32) COLLATE utf8mb4_general_ci NOT NULL,
   `deleted_at` datetime DEFAULT NULL,
-  `payload` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`payload`)),
+  `payload` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
   `created_at` datetime NOT NULL,
   `updated_at` datetime NOT NULL,
-  `rejection_reason` text DEFAULT NULL,
+  `rejection_reason` text COLLATE utf8mb4_general_ci,
   `published_at` datetime DEFAULT NULL,
-  `published_by_user_id` int(11) DEFAULT NULL,
+  `published_by_user_id` int DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `ix_checklist_adoption_submissions_status` (`status`),
   KEY `ix_checklist_adoption_submissions_user_id` (`user_id`),
@@ -86,7 +87,8 @@ CREATE TABLE `checklist_adoption_submissions` (
   CONSTRAINT `checklist_adoption_submissions_ibfk_1` FOREIGN KEY (`politique_publique_id`) REFERENCES `politiques_publiques` (`id`),
   CONSTRAINT `checklist_adoption_submissions_ibfk_2` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`),
   CONSTRAINT `checklist_adoption_submissions_ibfk_3` FOREIGN KEY (`department_id`) REFERENCES `departments` (`id`),
-  CONSTRAINT `fk_checklist_adoption_submissions_published_by_user_id` FOREIGN KEY (`published_by_user_id`) REFERENCES `users` (`id`)
+  CONSTRAINT `fk_checklist_adoption_submissions_published_by_user_id` FOREIGN KEY (`published_by_user_id`) REFERENCES `users` (`id`),
+  CONSTRAINT `checklist_adoption_submissions_chk_1` CHECK (json_valid(`payload`))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -105,19 +107,19 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `departments`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `departments` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `name` varchar(512) NOT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
+  `name` varchar(512) COLLATE utf8mb4_general_ci NOT NULL,
   `created_at` datetime NOT NULL,
   `is_archived` tinyint(1) NOT NULL,
   `archived_at` datetime DEFAULT NULL,
-  `abbr` varchar(16) NOT NULL,
+  `abbr` varchar(16) COLLATE utf8mb4_general_ci NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `name` (`name`),
   KEY `ix_departments_archived_at` (`archived_at`),
   KEY `ix_departments_is_archived` (`is_archived`)
-) ENGINE=InnoDB AUTO_INCREMENT=57 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=58 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -136,20 +138,20 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `evaluation_notes`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `evaluation_notes` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `politique_publique_id` int(11) DEFAULT NULL,
-  `user_id` int(11) NOT NULL,
-  `department_id` int(11) NOT NULL,
-  `status` varchar(32) NOT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
+  `politique_publique_id` int DEFAULT NULL,
+  `user_id` int NOT NULL,
+  `department_id` int NOT NULL,
+  `status` varchar(32) COLLATE utf8mb4_general_ci NOT NULL,
   `deleted_at` datetime DEFAULT NULL,
-  `payload` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`payload`)),
+  `payload` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
   `created_at` datetime NOT NULL,
   `updated_at` datetime NOT NULL,
-  `rejection_reason` text DEFAULT NULL,
+  `rejection_reason` text COLLATE utf8mb4_general_ci,
   `published_at` datetime DEFAULT NULL,
-  `published_by_user_id` int(11) DEFAULT NULL,
+  `published_by_user_id` int DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `ix_evaluation_notes_politique_publique_id` (`politique_publique_id`),
   KEY `ix_evaluation_notes_status` (`status`),
@@ -160,7 +162,8 @@ CREATE TABLE `evaluation_notes` (
   CONSTRAINT `evaluation_notes_ibfk_1` FOREIGN KEY (`politique_publique_id`) REFERENCES `politiques_publiques` (`id`),
   CONSTRAINT `evaluation_notes_ibfk_2` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`),
   CONSTRAINT `evaluation_notes_ibfk_3` FOREIGN KEY (`department_id`) REFERENCES `departments` (`id`),
-  CONSTRAINT `fk_evaluation_notes_published_by_user_id` FOREIGN KEY (`published_by_user_id`) REFERENCES `users` (`id`)
+  CONSTRAINT `fk_evaluation_notes_published_by_user_id` FOREIGN KEY (`published_by_user_id`) REFERENCES `users` (`id`),
+  CONSTRAINT `evaluation_notes_chk_1` CHECK (json_valid(`payload`))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -179,20 +182,20 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `formalisation_submissions`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `formalisation_submissions` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `politique_publique_id` int(11) DEFAULT NULL,
-  `user_id` int(11) NOT NULL,
-  `department_id` int(11) NOT NULL,
-  `status` varchar(32) NOT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
+  `politique_publique_id` int DEFAULT NULL,
+  `user_id` int NOT NULL,
+  `department_id` int NOT NULL,
+  `status` varchar(32) COLLATE utf8mb4_general_ci NOT NULL,
   `deleted_at` datetime DEFAULT NULL,
-  `payload` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`payload`)),
+  `payload` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
   `created_at` datetime NOT NULL,
   `updated_at` datetime NOT NULL,
-  `rejection_reason` text DEFAULT NULL,
+  `rejection_reason` text COLLATE utf8mb4_general_ci,
   `published_at` datetime DEFAULT NULL,
-  `published_by_user_id` int(11) DEFAULT NULL,
+  `published_by_user_id` int DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `ix_formalisation_submissions_department_id` (`department_id`),
   KEY `ix_formalisation_submissions_status` (`status`),
@@ -203,7 +206,8 @@ CREATE TABLE `formalisation_submissions` (
   CONSTRAINT `fk_formalisation_submissions_published_by_user_id` FOREIGN KEY (`published_by_user_id`) REFERENCES `users` (`id`),
   CONSTRAINT `formalisation_submissions_ibfk_1` FOREIGN KEY (`politique_publique_id`) REFERENCES `politiques_publiques` (`id`),
   CONSTRAINT `formalisation_submissions_ibfk_2` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`),
-  CONSTRAINT `formalisation_submissions_ibfk_3` FOREIGN KEY (`department_id`) REFERENCES `departments` (`id`)
+  CONSTRAINT `formalisation_submissions_ibfk_3` FOREIGN KEY (`department_id`) REFERENCES `departments` (`id`),
+  CONSTRAINT `formalisation_submissions_chk_1` CHECK (json_valid(`payload`))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -222,20 +226,20 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `interdependances`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `interdependances` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `politique_publique_id` int(11) DEFAULT NULL,
-  `user_id` int(11) NOT NULL,
-  `department_id` int(11) NOT NULL,
-  `status` varchar(32) NOT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
+  `politique_publique_id` int DEFAULT NULL,
+  `user_id` int NOT NULL,
+  `department_id` int NOT NULL,
+  `status` varchar(32) COLLATE utf8mb4_general_ci NOT NULL,
   `deleted_at` datetime DEFAULT NULL,
-  `payload` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`payload`)),
+  `payload` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
   `created_at` datetime NOT NULL,
   `updated_at` datetime NOT NULL,
-  `rejection_reason` text DEFAULT NULL,
+  `rejection_reason` text COLLATE utf8mb4_general_ci,
   `published_at` datetime DEFAULT NULL,
-  `published_by_user_id` int(11) DEFAULT NULL,
+  `published_by_user_id` int DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `ix_interdependances_status` (`status`),
   KEY `ix_interdependances_deleted_at` (`deleted_at`),
@@ -246,7 +250,8 @@ CREATE TABLE `interdependances` (
   CONSTRAINT `fk_interdependances_published_by_user_id` FOREIGN KEY (`published_by_user_id`) REFERENCES `users` (`id`),
   CONSTRAINT `interdependances_ibfk_1` FOREIGN KEY (`politique_publique_id`) REFERENCES `politiques_publiques` (`id`),
   CONSTRAINT `interdependances_ibfk_2` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`),
-  CONSTRAINT `interdependances_ibfk_3` FOREIGN KEY (`department_id`) REFERENCES `departments` (`id`)
+  CONSTRAINT `interdependances_ibfk_3` FOREIGN KEY (`department_id`) REFERENCES `departments` (`id`),
+  CONSTRAINT `interdependances_chk_1` CHECK (json_valid(`payload`))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -265,16 +270,16 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `obs_domains`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `obs_domains` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `slug` varchar(64) NOT NULL,
-  `label` varchar(255) NOT NULL,
-  `icon_key` varchar(64) NOT NULL,
-  `intro_short` text DEFAULT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
+  `slug` varchar(64) COLLATE utf8mb4_general_ci NOT NULL,
+  `label` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
+  `icon_key` varchar(64) COLLATE utf8mb4_general_ci NOT NULL,
+  `intro_short` text COLLATE utf8mb4_general_ci,
   `created_at` datetime NOT NULL,
   `updated_at` datetime NOT NULL,
-  `department_id` int(11) NOT NULL,
+  `department_id` int NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `ix_obs_domains_slug` (`slug`),
   KEY `ix_obs_domains_department_id` (`department_id`)
@@ -296,20 +301,20 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `parties_prenantes`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `parties_prenantes` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `politique_publique_id` int(11) DEFAULT NULL,
-  `user_id` int(11) NOT NULL,
-  `department_id` int(11) NOT NULL,
-  `status` varchar(32) NOT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
+  `politique_publique_id` int DEFAULT NULL,
+  `user_id` int NOT NULL,
+  `department_id` int NOT NULL,
+  `status` varchar(32) COLLATE utf8mb4_general_ci NOT NULL,
   `deleted_at` datetime DEFAULT NULL,
-  `payload` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`payload`)),
+  `payload` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
   `created_at` datetime NOT NULL,
   `updated_at` datetime NOT NULL,
-  `rejection_reason` text DEFAULT NULL,
+  `rejection_reason` text COLLATE utf8mb4_general_ci,
   `published_at` datetime DEFAULT NULL,
-  `published_by_user_id` int(11) DEFAULT NULL,
+  `published_by_user_id` int DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `ix_parties_prenantes_status` (`status`),
   KEY `ix_parties_prenantes_department_id` (`department_id`),
@@ -320,7 +325,8 @@ CREATE TABLE `parties_prenantes` (
   CONSTRAINT `fk_parties_prenantes_published_by_user_id` FOREIGN KEY (`published_by_user_id`) REFERENCES `users` (`id`),
   CONSTRAINT `parties_prenantes_ibfk_1` FOREIGN KEY (`politique_publique_id`) REFERENCES `politiques_publiques` (`id`),
   CONSTRAINT `parties_prenantes_ibfk_2` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`),
-  CONSTRAINT `parties_prenantes_ibfk_3` FOREIGN KEY (`department_id`) REFERENCES `departments` (`id`)
+  CONSTRAINT `parties_prenantes_ibfk_3` FOREIGN KEY (`department_id`) REFERENCES `departments` (`id`),
+  CONSTRAINT `parties_prenantes_chk_1` CHECK (json_valid(`payload`))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -339,19 +345,19 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `politiques_publiques`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `politiques_publiques` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `department_id` int(11) NOT NULL,
-  `created_by_user_id` int(11) NOT NULL,
-  `source` varchar(16) NOT NULL,
-  `canonical_key` varchar(512) NOT NULL,
-  `referentiel_title` varchar(512) DEFAULT NULL,
-  `policy_meta` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`policy_meta`)),
+  `id` int NOT NULL AUTO_INCREMENT,
+  `department_id` int NOT NULL,
+  `created_by_user_id` int NOT NULL,
+  `source` varchar(16) COLLATE utf8mb4_general_ci NOT NULL,
+  `canonical_key` varchar(512) COLLATE utf8mb4_general_ci NOT NULL,
+  `referentiel_title` varchar(512) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `policy_meta` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
   `deleted_at` datetime DEFAULT NULL,
   `created_at` datetime NOT NULL,
   `updated_at` datetime NOT NULL,
-  `domain_id` int(11) DEFAULT NULL,
+  `domain_id` int DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_politique_dept_canonical` (`department_id`,`canonical_key`),
   KEY `ix_politiques_publiques_deleted_at` (`deleted_at`),
@@ -360,7 +366,8 @@ CREATE TABLE `politiques_publiques` (
   KEY `ix_politiques_publiques_domain_id` (`domain_id`),
   CONSTRAINT `fk_politiques_publiques_domain_id` FOREIGN KEY (`domain_id`) REFERENCES `obs_domains` (`id`),
   CONSTRAINT `politiques_publiques_ibfk_1` FOREIGN KEY (`department_id`) REFERENCES `departments` (`id`),
-  CONSTRAINT `politiques_publiques_ibfk_2` FOREIGN KEY (`created_by_user_id`) REFERENCES `users` (`id`)
+  CONSTRAINT `politiques_publiques_ibfk_2` FOREIGN KEY (`created_by_user_id`) REFERENCES `users` (`id`),
+  CONSTRAINT `politiques_publiques_chk_1` CHECK (json_valid(`policy_meta`))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -379,20 +386,20 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `problematiques`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `problematiques` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `politique_publique_id` int(11) DEFAULT NULL,
-  `user_id` int(11) NOT NULL,
-  `department_id` int(11) NOT NULL,
-  `status` varchar(32) NOT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
+  `politique_publique_id` int DEFAULT NULL,
+  `user_id` int NOT NULL,
+  `department_id` int NOT NULL,
+  `status` varchar(32) COLLATE utf8mb4_general_ci NOT NULL,
   `deleted_at` datetime DEFAULT NULL,
-  `payload` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`payload`)),
+  `payload` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
   `created_at` datetime NOT NULL,
   `updated_at` datetime NOT NULL,
-  `rejection_reason` text DEFAULT NULL,
+  `rejection_reason` text COLLATE utf8mb4_general_ci,
   `published_at` datetime DEFAULT NULL,
-  `published_by_user_id` int(11) DEFAULT NULL,
+  `published_by_user_id` int DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `ix_problematiques_politique_publique_id` (`politique_publique_id`),
   KEY `ix_problematiques_status` (`status`),
@@ -403,7 +410,8 @@ CREATE TABLE `problematiques` (
   CONSTRAINT `fk_problematiques_published_by_user_id` FOREIGN KEY (`published_by_user_id`) REFERENCES `users` (`id`),
   CONSTRAINT `problematiques_ibfk_1` FOREIGN KEY (`politique_publique_id`) REFERENCES `politiques_publiques` (`id`),
   CONSTRAINT `problematiques_ibfk_2` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`),
-  CONSTRAINT `problematiques_ibfk_3` FOREIGN KEY (`department_id`) REFERENCES `departments` (`id`)
+  CONSTRAINT `problematiques_ibfk_3` FOREIGN KEY (`department_id`) REFERENCES `departments` (`id`),
+  CONSTRAINT `problematiques_chk_1` CHECK (json_valid(`payload`))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -422,20 +430,20 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `risques`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `risques` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `politique_publique_id` int(11) DEFAULT NULL,
-  `user_id` int(11) NOT NULL,
-  `department_id` int(11) NOT NULL,
-  `status` varchar(32) NOT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
+  `politique_publique_id` int DEFAULT NULL,
+  `user_id` int NOT NULL,
+  `department_id` int NOT NULL,
+  `status` varchar(32) COLLATE utf8mb4_general_ci NOT NULL,
   `deleted_at` datetime DEFAULT NULL,
-  `payload` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`payload`)),
+  `payload` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
   `created_at` datetime NOT NULL,
   `updated_at` datetime NOT NULL,
-  `rejection_reason` text DEFAULT NULL,
+  `rejection_reason` text COLLATE utf8mb4_general_ci,
   `published_at` datetime DEFAULT NULL,
-  `published_by_user_id` int(11) DEFAULT NULL,
+  `published_by_user_id` int DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `ix_risques_politique_publique_id` (`politique_publique_id`),
   KEY `ix_risques_status` (`status`),
@@ -446,7 +454,8 @@ CREATE TABLE `risques` (
   CONSTRAINT `fk_risques_published_by_user_id` FOREIGN KEY (`published_by_user_id`) REFERENCES `users` (`id`),
   CONSTRAINT `risques_ibfk_1` FOREIGN KEY (`politique_publique_id`) REFERENCES `politiques_publiques` (`id`),
   CONSTRAINT `risques_ibfk_2` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`),
-  CONSTRAINT `risques_ibfk_3` FOREIGN KEY (`department_id`) REFERENCES `departments` (`id`)
+  CONSTRAINT `risques_ibfk_3` FOREIGN KEY (`department_id`) REFERENCES `departments` (`id`),
+  CONSTRAINT `risques_chk_1` CHECK (json_valid(`payload`))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -465,11 +474,11 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `roles`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `roles` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `name` varchar(80) NOT NULL,
-  `description` text DEFAULT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
+  `name` varchar(80) COLLATE utf8mb4_general_ci NOT NULL,
+  `description` text COLLATE utf8mb4_general_ci,
   PRIMARY KEY (`id`),
   UNIQUE KEY `ix_roles_name` (`name`)
 ) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
@@ -491,17 +500,17 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `users`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `users` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `token_version` int(11) NOT NULL,
-  `username` varchar(80) NOT NULL,
-  `full_name` varchar(120) DEFAULT NULL,
-  `email` varchar(255) NOT NULL,
-  `password_hash` varchar(255) NOT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
+  `token_version` int NOT NULL,
+  `username` varchar(80) COLLATE utf8mb4_general_ci NOT NULL,
+  `full_name` varchar(120) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `email` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
+  `password_hash` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
   `is_active` tinyint(1) NOT NULL,
-  `role_id` int(11) NOT NULL,
-  `department_id` int(11) NOT NULL,
+  `role_id` int NOT NULL,
+  `department_id` int NOT NULL,
   `created_at` datetime NOT NULL,
   `updated_at` datetime NOT NULL,
   PRIMARY KEY (`id`),
@@ -512,7 +521,7 @@ CREATE TABLE `users` (
   KEY `ix_users_is_active` (`is_active`),
   CONSTRAINT `users_ibfk_1` FOREIGN KEY (`role_id`) REFERENCES `roles` (`id`),
   CONSTRAINT `users_ibfk_2` FOREIGN KEY (`department_id`) REFERENCES `departments` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=57 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=59 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -531,20 +540,20 @@ UNLOCK TABLES;
 
 DROP TABLE IF EXISTS `validation_cadrage`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `validation_cadrage` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `politique_publique_id` int(11) DEFAULT NULL,
-  `user_id` int(11) NOT NULL,
-  `department_id` int(11) NOT NULL,
-  `status` varchar(32) NOT NULL,
+  `id` int NOT NULL AUTO_INCREMENT,
+  `politique_publique_id` int DEFAULT NULL,
+  `user_id` int NOT NULL,
+  `department_id` int NOT NULL,
+  `status` varchar(32) COLLATE utf8mb4_general_ci NOT NULL,
   `deleted_at` datetime DEFAULT NULL,
-  `payload` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`payload`)),
+  `payload` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
   `created_at` datetime NOT NULL,
   `updated_at` datetime NOT NULL,
-  `rejection_reason` text DEFAULT NULL,
+  `rejection_reason` text COLLATE utf8mb4_general_ci,
   `published_at` datetime DEFAULT NULL,
-  `published_by_user_id` int(11) DEFAULT NULL,
+  `published_by_user_id` int DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `ix_validation_cadrage_politique_publique_id` (`politique_publique_id`),
   KEY `ix_validation_cadrage_status` (`status`),
@@ -555,7 +564,8 @@ CREATE TABLE `validation_cadrage` (
   CONSTRAINT `fk_validation_cadrage_published_by_user_id` FOREIGN KEY (`published_by_user_id`) REFERENCES `users` (`id`),
   CONSTRAINT `validation_cadrage_ibfk_1` FOREIGN KEY (`politique_publique_id`) REFERENCES `politiques_publiques` (`id`),
   CONSTRAINT `validation_cadrage_ibfk_2` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`),
-  CONSTRAINT `validation_cadrage_ibfk_3` FOREIGN KEY (`department_id`) REFERENCES `departments` (`id`)
+  CONSTRAINT `validation_cadrage_ibfk_3` FOREIGN KEY (`department_id`) REFERENCES `departments` (`id`),
+  CONSTRAINT `validation_cadrage_chk_1` CHECK (json_valid(`payload`))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -567,6 +577,10 @@ LOCK TABLES `validation_cadrage` WRITE;
 /*!40000 ALTER TABLE `validation_cadrage` DISABLE KEYS */;
 /*!40000 ALTER TABLE `validation_cadrage` ENABLE KEYS */;
 UNLOCK TABLES;
+
+--
+-- Dumping events for database 'pp_cncpp_db'
+--
 
 --
 -- Dumping routines for database 'pp_cncpp_db'
@@ -581,4 +595,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-08-20 20:39:16
+-- Dump completed on 2026-09-12  0:18:33

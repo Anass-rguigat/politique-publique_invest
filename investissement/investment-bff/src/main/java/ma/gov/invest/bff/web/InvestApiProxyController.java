@@ -115,39 +115,14 @@ public class InvestApiProxyController {
         String query = request.getQueryString();
         String base = resolveBase(path);
         String targetPath = resolveTargetPath(path);
-        String target = base + targetPath + (query != null ? "?" + query : "");
+        URI targetUri = buildTargetUri(base, targetPath, query);
 
         HttpMethod method = HttpMethod.valueOf(request.getMethod());
         // Always read the raw servlet stream (do not use @RequestBody — it breaks multipart).
         byte[] payload = StreamUtils.copyToByteArray(request.getInputStream());
 
-        RestClient.RequestBodySpec spec = restClient.method(method).uri(URI.create(target));
-        spec.headers(headers -> {
-            copyHeaders(request, headers);
-            attachBearer(headers);
-            if (payload.length > 0) {
-                headers.setContentLength(payload.length);
-            }
-        });
-
-        if (payload.length > 0 || method == HttpMethod.POST || method == HttpMethod.PUT || method == HttpMethod.PATCH) {
-            spec.body(payload);
-        }
-
         try {
-            ResponseEntity<byte[]> primary = spec.exchange((req, res) -> {
-                byte[] bytes;
-                try (InputStream in = res.getBody()) {
-                    bytes = in != null ? in.readAllBytes() : new byte[0];
-                }
-                HttpHeaders out = new HttpHeaders();
-                res.getHeaders().forEach((k, v) -> {
-                    if (!HOP_BY_HOP.contains(k.toLowerCase(Locale.ROOT))) {
-                        out.put(k, v);
-                    }
-                });
-                return ResponseEntity.status(res.getStatusCode()).headers(out).body(bytes);
-            });
+            ResponseEntity<byte[]> primary = executeProxy(method, targetUri, payload, request, true);
             // Keep simulator read-model in sync with catalog for shared référentiels.
             // POST must mirror the catalog *response* (with generated id) so FKs stay aligned
             // (branche → secteur, activité → branche) in the TPME cascade.
@@ -171,11 +146,57 @@ public class InvestApiProxyController {
             }
             return primary;
         } catch (Exception ex) {
-            log.warn("Downstream proxy failed {} {}: {}", method, target, ex.toString());
+            log.warn("Downstream proxy failed {} {}: {}", method, targetUri, ex.toString());
             String msg = "{\"error\":\"downstream_unavailable\",\"message\":\"Service métier temporairement indisponible\"}";
             return ResponseEntity.status(503)
                     .header(HttpHeaders.CONTENT_TYPE, "application/json")
                     .body(msg.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
+    }
+
+    private ResponseEntity<byte[]> executeProxy(
+            HttpMethod method,
+            URI targetUri,
+            byte[] payload,
+            HttpServletRequest request,
+            boolean allowRetry) {
+        try {
+            RestClient.RequestBodySpec spec = restClient.method(method).uri(targetUri);
+            spec.headers(headers -> {
+                copyHeaders(request, headers);
+                attachBearer(headers);
+                if (payload.length > 0) {
+                    headers.setContentLength(payload.length);
+                }
+            });
+            if (payload.length > 0 || method == HttpMethod.POST || method == HttpMethod.PUT || method == HttpMethod.PATCH) {
+                spec.body(payload);
+            }
+            return spec.exchange((req, res) -> {
+                byte[] bytes;
+                try (InputStream in = res.getBody()) {
+                    bytes = in != null ? in.readAllBytes() : new byte[0];
+                }
+                HttpHeaders out = new HttpHeaders();
+                res.getHeaders().forEach((k, v) -> {
+                    if (!HOP_BY_HOP.contains(k.toLowerCase(Locale.ROOT))) {
+                        out.put(k, v);
+                    }
+                });
+                return ResponseEntity.status(res.getStatusCode()).headers(out).body(bytes);
+            });
+        } catch (Exception ex) {
+            // Brief retry for GET — CMS/catalog may still be warming after compose up.
+            if (allowRetry && method == HttpMethod.GET) {
+                log.info("Retrying GET once after downstream error {}: {}", targetUri, ex.toString());
+                try {
+                    Thread.sleep(400);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                }
+                return executeProxy(method, targetUri, payload, request, false);
+            }
+            throw ex;
         }
     }
 
@@ -239,9 +260,9 @@ public class InvestApiProxyController {
             byte[] payload,
             HttpServletRequest request,
             String label) {
-        String target = targetBase + path + (query != null ? "?" + query : "");
+        URI targetUri = buildTargetUri(targetBase, path, query);
         try {
-            RestClient.RequestBodySpec mirror = restClient.method(method).uri(URI.create(target));
+            RestClient.RequestBodySpec mirror = restClient.method(method).uri(targetUri);
             mirror.headers(headers -> {
                 copyHeaders(request, headers);
                 attachBearer(headers);
@@ -437,6 +458,38 @@ public class InvestApiProxyController {
             return catalogBase;
         }
         return catalogBase;
+    }
+
+    /**
+     * Build a legal URI for RestClient. Servlet paths are decoded (spaces, accents),
+     * so concatenating into {@link URI#create(String)} throws URISyntaxException on file names.
+     */
+    static URI buildTargetUri(String base, String path, String query) {
+        StringBuilder sb = new StringBuilder(base == null ? "" : base.replaceAll("/+$", ""));
+        if (path != null && !path.isEmpty()) {
+            String normalized = path.startsWith("/") ? path : "/" + path;
+            for (String segment : normalized.split("/", -1)) {
+                if (segment.isEmpty()) {
+                    continue;
+                }
+                sb.append('/').append(encodePathSegment(segment));
+            }
+        }
+        if (query != null && !query.isEmpty()) {
+            sb.append('?').append(query);
+        }
+        return URI.create(sb.toString());
+    }
+
+    static String encodePathSegment(String segment) {
+        try {
+            String decoded = java.net.URLDecoder.decode(segment, StandardCharsets.UTF_8);
+            return java.net.URLEncoder.encode(decoded, StandardCharsets.UTF_8)
+                    .replace("+", "%20");
+        } catch (IllegalArgumentException ex) {
+            return java.net.URLEncoder.encode(segment, StandardCharsets.UTF_8)
+                    .replace("+", "%20");
+        }
     }
 
     /** Path used for routing, without gateway prefix or servlet context. */

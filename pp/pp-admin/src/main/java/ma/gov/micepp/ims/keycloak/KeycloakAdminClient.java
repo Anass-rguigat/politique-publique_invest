@@ -172,21 +172,28 @@ public class KeycloakAdminClient {
         form.add("client_id", props.getClientId());
         form.add("client_secret", props.getClientSecret());
 
-        @SuppressWarnings("unchecked")
-        Map<String, Object> tok = restClient.post()
-                .uri(props.getBaseUrl() + "/realms/" + props.getRealm() + "/protocol/openid-connect/token")
-                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
-                .body(form)
-                .retrieve()
-                .body(Map.class);
+        try {
+            @SuppressWarnings("unchecked")
+            Map<String, Object> tok = restClient.post()
+                    .uri(props.getBaseUrl() + "/realms/" + props.getRealm() + "/protocol/openid-connect/token")
+                    .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                    .body(form)
+                    .retrieve()
+                    .body(Map.class);
 
-        if (tok == null || tok.get("access_token") == null) {
-            throw new ValidationException("Authentification Keycloak indisponible.");
+            if (tok == null || tok.get("access_token") == null) {
+                throw new ValidationException("Authentification Keycloak indisponible.");
+            }
+            cachedToken = String.valueOf(tok.get("access_token"));
+            int expiresIn = tok.get("expires_in") instanceof Number n ? n.intValue() : 60;
+            tokenExpiresAt = Instant.now().plusSeconds(expiresIn);
+            return cachedToken;
+        } catch (RestClientResponseException e) {
+            throw mapKcError(e);
+        } catch (Exception e) {
+            throw new ValidationException(
+                    "Keycloak injoignable (" + props.getBaseUrl() + "). Vérifiez que le service tourne.");
         }
-        cachedToken = String.valueOf(tok.get("access_token"));
-        int expiresIn = tok.get("expires_in") instanceof Number n ? n.intValue() : 60;
-        tokenExpiresAt = Instant.now().plusSeconds(expiresIn);
-        return cachedToken;
     }
 
     @SuppressWarnings("unchecked")

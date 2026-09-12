@@ -31,14 +31,30 @@ function formatIsoDateFr(iso) {
   }
   const matchFull = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (matchFull) {
-    const year = matchFull[1];
-    const monthIndex = parseInt(matchFull[2], 10) - 1;
-    const dateObj = new Date(year, monthIndex, 1);
-    return dateObj.toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+    const dateObj = new Date(
+      parseInt(matchFull[1], 10),
+      parseInt(matchFull[2], 10) - 1,
+      parseInt(matchFull[3], 10)
+    );
+    return dateObj.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
   }
   const d = new Date(`${s}T12:00:00`);
   if (Number.isNaN(d.getTime())) return s;
-  return d.toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+  return d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+}
+
+/** Normalize stored YYYY-MM / ISO values for HTML date inputs (YYYY-MM-DD). */
+export function toDateInputValue(value) {
+  const s = String(value ?? "").trim();
+  if (!s) return "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  if (/^\d{4}-\d{2}$/.test(s)) return `${s}-01`;
+  const d = new Date(s);
+  if (Number.isNaN(d.getTime())) return "";
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
 }
 
 /** Affichage lisible de la plage « du … au … » (PDF, fiches détail). */

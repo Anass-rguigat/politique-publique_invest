@@ -41,20 +41,40 @@ public class FichierPathResolver {
         if (storedPath.startsWith("http://") || storedPath.startsWith("https://")) {
             return storedPath.trim();
         }
-        String relative = toStorageRelative(storedPath);
-        if (relative.isBlank()) {
-            return "";
+        String nested = toNestedStorageRelative(storedPath);
+        String flat = toStorageRelative(storedPath);
+        // Prefer nested path (e.g. images/images_partner/…) then flat images/file.png.
+        for (String relative : new String[] { nested, flat }) {
+            if (relative == null || relative.isBlank()) {
+                continue;
+            }
+            var found = fileStorageService.resolveReadableFile(relative);
+            if (found.isPresent()) {
+                return "/api/portail/file/" + fileStorageService.uploadRoot()
+                    .relativize(found.get()).toString().replace('\\', '/');
+            }
         }
-        // Prefer local file when present; otherwise still emit the public file URL
-        // (BFF routes /api/portail/file/** to invest-cms which owns the shared uploads).
-        return fileStorageService.resolveReadableFile(relative)
-            .map(file -> "/api/portail/file/" + fileStorageService.uploadRoot()
-                .relativize(file).toString().replace('\\', '/'))
-            .orElse("/api/portail/file/" + relative.replace('\\', '/'));
+        String fallback = !flat.isBlank() ? flat : nested;
+        return fallback.isBlank() ? "" : "/api/portail/file/" + fallback.replace('\\', '/');
     }
 
     public String toApiUrl(String storedPath) {
         return resolveApiUrl(storedPath);
+    }
+
+    /** Keep subfolders under /uploads (images_partner, …). */
+    public String toNestedStorageRelative(String storedPath) {
+        if (storedPath == null || storedPath.isBlank()) {
+            return "";
+        }
+        String normalized = storedPath.trim().replace('\\', '/');
+        if (normalized.startsWith("http://") || normalized.startsWith("https://")) {
+            return "";
+        }
+        if (!normalized.startsWith("/uploads/")) {
+            normalized = "/uploads/" + normalized.replaceAll("^/+", "");
+        }
+        return normalized.substring("/uploads/".length());
     }
 
     public String toStorageRelative(String storedPath) {

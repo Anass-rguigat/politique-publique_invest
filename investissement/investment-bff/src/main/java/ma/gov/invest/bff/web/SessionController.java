@@ -3,24 +3,23 @@ package ma.gov.invest.bff.web;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
-import org.springframework.security.oauth2.client.annotation.RegisteredOAuth2AuthorizedClient;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
  * Session-facing API. Never returns access_token / refresh_token to the browser.
+ * Do not use {@code @RegisteredOAuth2AuthorizedClient} here — it triggers OAuth redirects on fetch.
  */
 @RestController
 @RequestMapping("/api")
@@ -36,13 +35,16 @@ public class SessionController {
     public ResponseEntity<Map<String, Object>> me(
             @AuthenticationPrincipal OidcUser user,
             Authentication authentication,
-            @RegisteredOAuth2AuthorizedClient("keycloak") OAuth2AuthorizedClient client,
             HttpSession session) {
 
         Map<String, Object> body = new LinkedHashMap<>();
-        body.put("authenticated", user != null);
+        boolean authenticated = user != null
+                && authentication != null
+                && authentication.isAuthenticated()
+                && !(authentication instanceof AnonymousAuthenticationToken);
+        body.put("authenticated", authenticated);
         body.put("realm", realm);
-        if (user != null) {
+        if (authenticated) {
             body.put("sub", user.getSubject());
             body.put("username", user.getPreferredUsername());
             body.put("email", user.getEmail());
@@ -51,13 +53,8 @@ public class SessionController {
                     .map(GrantedAuthority::getAuthority)
                     .sorted()
                     .collect(Collectors.toList()));
-        }
-        // Token metadata only — never raw tokens
-        if (client != null && client.getAccessToken() != null) {
-            Instant exp = client.getAccessToken().getExpiresAt();
-            body.put("accessTokenExpiresAt", exp != null ? exp.toString() : null);
-            body.put("tokenStoredInSession", true);
             body.put("sessionIdPresent", session != null && session.getId() != null);
+            body.put("tokenStoredInSession", true);
         }
         return ResponseEntity.ok(body);
     }

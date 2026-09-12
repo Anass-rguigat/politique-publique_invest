@@ -10,7 +10,23 @@ function resolveApiBase() {
 }
 
 const API_BASE = resolveApiBase();
-const SOCKET_URL = import.meta.env.VITE_IMS_SOCKET_URL || "http://localhost:5097";
+
+/** Docker/production: same-origin via nginx `/socket.io/` when env is empty. Dev: native :5097. */
+function resolveSocketUrl() {
+  const raw = import.meta.env.VITE_IMS_SOCKET_URL;
+  if (raw !== undefined && raw !== null && String(raw).trim() !== "") {
+    return String(raw).replace(/\/$/, "");
+  }
+  if (import.meta.env.DEV) {
+    return "http://localhost:5097";
+  }
+  if (typeof window !== "undefined" && window.location?.origin) {
+    return window.location.origin;
+  }
+  return "http://localhost:5097";
+}
+
+const SOCKET_URL = resolveSocketUrl();
 
 let socket;
 let reconnectTimer = 0;

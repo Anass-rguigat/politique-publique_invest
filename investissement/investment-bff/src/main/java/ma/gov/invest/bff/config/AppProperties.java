@@ -23,6 +23,8 @@ public class AppProperties {
         private String realm = "INVESTMENT-REALM";
         private String frontendUrl = "http://localhost:5174";
         private String postLogoutRedirectUri = "http://localhost:5174/";
+        /** Public browser URL (gateway) — never the Docker service hostname. */
+        private String loginUrl = "http://localhost:8080/invest/oauth2/authorization/keycloak";
 
         public String getRealm() {
             return realm;
@@ -46,6 +48,14 @@ public class AppProperties {
 
         public void setPostLogoutRedirectUri(String postLogoutRedirectUri) {
             this.postLogoutRedirectUri = postLogoutRedirectUri;
+        }
+
+        public String getLoginUrl() {
+            return loginUrl;
+        }
+
+        public void setLoginUrl(String loginUrl) {
+            this.loginUrl = loginUrl;
         }
     }
 

@@ -3,7 +3,8 @@ server:
   servlet:
     session:
       cookie:
-        name: SESSION
+        # Distinct from pp-bff (PP_SESSION) — both apps share host localhost
+        name: INVEST_SESSION
         http-only: true
         secure: false
         same-site: lax
@@ -26,7 +27,8 @@ spring:
             client-secret: investment-bff-secret-change-me
             scope: openid,profile,email,roles
             authorization-grant-type: authorization_code
-            redirect-uri: "http://localhost:8080/invest/login/oauth2/code/{registrationId}"
+            # Same-origin callback via fe-invest (:5174) so session cookie sticks with /api
+            redirect-uri: "http://localhost:5174/invest/login/oauth2/code/{registrationId}"
             client-name: Keycloak Invest
         provider:
           keycloak:
@@ -38,6 +40,7 @@ app:
     realm: INVESTMENT-REALM
     frontend-url: http://localhost:5174/admin
     post-logout-redirect-uri: http://localhost:5174/
+    login-url: http://localhost:5174/invest/oauth2/authorization/keycloak
   downstream:
     catalog: http://127.0.0.1:8091
     cms: http://127.0.0.1:8092

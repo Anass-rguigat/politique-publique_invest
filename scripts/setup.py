@@ -2,15 +2,16 @@
 """
 One-time project setup (Windows + Linux).
 
-Modes:
-  python scripts/setup.py            # native (local MySQL root with EMPTY password)
-  python scripts/setup.py --docker   # build JARs/images for docker compose
-  python scripts/setup.py --native   # same as default
+From project root (recommended):
+  python setup.py            # Docker when Docker is available (clone-friendly default)
+  python setup.py --docker   # force Docker image build
+  python setup.py --native   # local MySQL (root/empty) + Maven/npm on the host
 
 Native MySQL: root / (empty password) — XAMPP style.
 Docker MySQL: root / root (inside Compose).
 
-Imports MySQL dumps from databases/ only when a database is missing.
+Imports MySQL dumps from databases/ only when a database is missing (native).
+Docker loads databases/*.sql on first empty MySQL volume.
 """
 
 from __future__ import annotations
@@ -193,7 +194,7 @@ def mysql_base_args(mysql: str) -> list[str]:
         "Start MySQL, then re-run setup.\n"
         "If your root has a password, set MYSQL_ROOT_PASSWORD before setup "
         "(not recommended for this project).\n"
-        "Docker full stack uses its own MySQL (root/root) via: python scripts/setup.py --docker"
+        "Docker full stack uses its own MySQL (root/root) via: python setup.py"
     )
     return []
 
@@ -452,6 +453,22 @@ def check_prereqs_native() -> None:
     ok("Redis :6379")
 
 
+def check_disk_space_for_docker(min_gb: float = 5.0) -> None:
+    """Fail early if the Docker data drive is almost full (common Desktop hang cause)."""
+    try:
+        usage = shutil.disk_usage(str(ROOT))
+        free_gb = usage.free / (1024**3)
+        if free_gb < min_gb:
+            fail(
+                f"Only {free_gb:.1f} GB free on the project drive — need ~{min_gb:.0f}+ GB free "
+                "before Docker builds (images + MySQL + model).\n"
+                "Free disk space, then re-run setup."
+            )
+        ok(f"Disk free: {free_gb:.1f} GB")
+    except Exception as exc:
+        warn(f"Could not check disk space: {exc}")
+
+
 def wait_for_docker(seconds: int = 180) -> None:
     """Wait until Docker daemon answers."""
     if not which("docker"):
@@ -487,7 +504,10 @@ def wait_for_docker(seconds: int = 180) -> None:
 
 
 def docker_compose_build_phased() -> None:
-    """Build images in phases (safer for Docker Desktop)."""
+    """Build images in phases (safer for Docker Desktop). Maven runs inside Dockerfile.jvm."""
+    env = os.environ.copy()
+    env["DOCKER_BUILDKIT"] = "1"
+    env["COMPOSE_DOCKER_CLI_BUILD"] = "1"
     phases = [
         ["discovery-server", "config-server"],
         [
@@ -509,6 +529,7 @@ def docker_compose_build_phased() -> None:
         rc = subprocess.run(
             ["docker", "compose", "build", "--parallel"] + services,
             cwd=str(ROOT),
+            env=env,
         ).returncode
         if rc != 0:
             fail(f"docker compose build failed in phase {i}: {services}")
@@ -521,11 +542,9 @@ def check_prereqs_docker() -> None:
     missing = []
     for tool, label in [
         ("docker", "Docker Desktop / Engine"),
-        ("java", "Java 21 (to build JARs)"),
-        ("mvn", "Maven 3.9+"),
-        ("python", "Python 3.11+"),
+        ("python", "Python 3.11+ (scripts only)"),
     ]:
-        if which(tool):
+        if which(tool) or (tool == "python" and which("python3")):
             ok(label)
         else:
             missing.append(label)
@@ -536,9 +555,9 @@ def check_prereqs_docker() -> None:
 
 def setup_docker() -> None:
     check_prereqs_docker()
+    check_disk_space_for_docker(5.0)
     ensure_gguf()
-    build_backends()
-    log("=== Docker compose build (phased) ===")
+    log("=== Docker compose build (Maven + Node inside images; no host Java/Maven) ===")
     docker_compose_build_phased()
     write_ready_marker("docker")
     log("")
@@ -546,11 +565,13 @@ def setup_docker() -> None:
     log("SETUP COMPLETE (Docker mode).")
     log("NEED NOW: run the full stack in Docker:")
     log("")
-    log("  python scripts/run.py --docker")
+    log("  python run.py")
     log("")
-    log("Stop later:  python scripts/run.py --docker --stop")
+    log("Stop later:  python run.py --stop")
     log("MySQL dumps load on first empty Docker volume (container user root/root).")
     log("Host ports: MySQL 3307, Redis 6380.")
+    log("Accounts are created automatically on run (see README).")
+    log("Laptop needs: Docker + Python (scripts). Java/Maven/Node build inside Docker.")
     log("=" * 60)
 
 
@@ -568,13 +589,13 @@ def setup_native() -> None:
     log("NEED NOW: run the project end to end:")
     log("")
     if IS_WIN:
-        log("  python scripts\\run.py")
+        log("  python run.py --native")
     else:
-        log("  python3 scripts/run.py")
+        log("  python3 run.py --native")
     log("")
     log("Keep MySQL (:3306, root/empty) and Redis (:6379) running.")
     log("Optional chat LLM: Docker Desktop (llama.cpp only).")
-    log("To stop later:  python scripts/run.py --stop")
+    log("To stop later:  python run.py --native --stop")
     log("=" * 60)
 
 
@@ -587,8 +608,16 @@ def write_ready_marker(mode: str) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="One-time setup for PP + Invest stack")
     g = parser.add_mutually_exclusive_group()
-    g.add_argument("--docker", action="store_true", help="Prepare full Docker stack")
-    g.add_argument("--native", action="store_true", help="Prepare native (empty MySQL password)")
+    g.add_argument(
+        "--docker",
+        action="store_true",
+        help="Prepare full Docker stack (default when Docker is available)",
+    )
+    g.add_argument(
+        "--native",
+        action="store_true",
+        help="Prepare native stack (Java/Maven/Node + local MySQL/Redis)",
+    )
     parser.add_argument(
         "--force-db-import",
         action="store_true",
@@ -602,9 +631,7 @@ def main() -> None:
     log(f"OS:   {platform.system()} {platform.release()}")
     log("")
 
-    if args.docker:
-        setup_docker()
-    elif args.force_db_import:
+    if args.force_db_import and not args.docker:
         check_prereqs_native()
         ensure_keycloak_kafka()
         import_databases(force=True)
@@ -612,7 +639,15 @@ def main() -> None:
         install_frontends()
         setup_rag_native()
         write_ready_marker("native")
-        log("FORCE DB IMPORT + setup finished. Run: python scripts/run.py")
+        log("FORCE DB IMPORT + setup finished. Run: python run.py --native")
+        return
+
+    # Default: Docker when daemon is available (clone → setup → run with no flags).
+    use_docker = args.docker or (not args.native and which("docker") is not None)
+    if use_docker and not args.native:
+        if not args.docker:
+            log("[info] Docker detected — using Docker full-stack setup (pass --native to force local).")
+        setup_docker()
     else:
         setup_native()
 

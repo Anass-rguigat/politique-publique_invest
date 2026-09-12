@@ -1,0 +1,29 @@
+.git
+.gitignore
+**/.git
+
+# Host build leftovers (Maven runs inside the image)
+**/target/
+**/node_modules/
+**/.venv/
+**/__pycache__/
+**/*.pyc
+
+# Heavy / unused for most image builds
+tools/
+docs/
+**/*.gguf
+investissement/invest-rag-assistant/models/
+investissement/invest-rag-assistant/.venv/
+investissement/invest-rag-assistant/vector_store/
+investissement/invest-rag-assistant/docs/
+
+# IDE / OS
+.idea/
+.vscode/
+**/.DS_Store
+*.iml
+
+# Scripts marker / local state
+scripts/.setup-complete
+scripts/__pycache__/

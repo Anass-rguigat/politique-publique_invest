@@ -1,9 +1,10 @@
-# Full stack — Docker end-to-end
+# Full stack — Docker end-to-end (Maven/Node build inside images)
 # Usage:
 #   python scripts/setup.py --docker
 #   python scripts/run.py --docker
 #   python scripts/run.py --docker --stop
 #
+# Host needs: Docker + Python (scripts). No host Java/Maven/Node for --docker.
 # MySQL loads databases/*.sql on first empty volume.
 # Native (no Docker apps): python scripts/setup.py && python scripts/run.py
 
@@ -109,6 +110,7 @@ services:
       context: .
       dockerfile: docker/Dockerfile.jvm
       args:
+        MODULE: platform/discovery-server
         JAR_FILE: platform/discovery-server/target/discovery-server-1.0.0-SNAPSHOT.jar
     container_name: pfe-discovery
     environment:
@@ -125,6 +127,7 @@ services:
       context: .
       dockerfile: docker/Dockerfile.jvm
       args:
+        MODULE: platform/config-server
         JAR_FILE: platform/config-server/target/config-server-1.0.0-SNAPSHOT.jar
     container_name: pfe-config
     environment:
@@ -141,6 +144,7 @@ services:
       context: .
       dockerfile: docker/Dockerfile.jvm
       args:
+        MODULE: platform/audit-logging
         JAR_FILE: platform/audit-logging/target/audit-logging-1.0.0-SNAPSHOT.jar
     container_name: pfe-audit
     environment:
@@ -157,13 +161,14 @@ services:
       discovery-server:
         condition: service_started
       keycloak:
-        condition: service_started
+        condition: service_healthy
 
   invest-catalog:
     build:
       context: .
       dockerfile: docker/Dockerfile.jvm
       args:
+        MODULE: investissement/invest-catalog
         JAR_FILE: investissement/invest-catalog/target/invest-catalog-1.0.0-SNAPSHOT.jar
     container_name: pfe-invest-catalog
     environment:
@@ -172,6 +177,9 @@ services:
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/invest_catalog_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=UTF-8
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8081/realms/INVESTMENT-REALM
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8081/realms/INVESTMENT-REALM/protocol/openid-connect/certs
+      APP_PORTAIL_FILE_UPLOAD_DIR: /app/uploads
+    volumes:
+      - ./investissement/invest-cms/uploads:/app/uploads
     ports:
       - "8091:8091"
     depends_on:
@@ -185,6 +193,7 @@ services:
       context: .
       dockerfile: docker/Dockerfile.jvm
       args:
+        MODULE: investissement/invest-cms
         JAR_FILE: investissement/invest-cms/target/invest-cms-1.0.0-SNAPSHOT.jar
     container_name: pfe-invest-cms
     environment:
@@ -193,6 +202,12 @@ services:
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/invest_cms_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=UTF-8
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8081/realms/INVESTMENT-REALM
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8081/realms/INVESTMENT-REALM/protocol/openid-connect/certs
+      APP_PORTAIL_FILE_UPLOAD_DIR: /app/uploads
+      # Dashboard calls catalog inside the Compose network (not 127.0.0.1)
+      APP_DOWNSTREAM_CATALOG: http://invest-catalog:8091
+      APP_KEYCLOAK_BASE_URL: http://keycloak:8081
+    volumes:
+      - ./investissement/invest-cms/uploads:/app/uploads
     ports:
       - "8092:8092"
     depends_on:
@@ -200,12 +215,15 @@ services:
         condition: service_healthy
       discovery-server:
         condition: service_started
+      invest-catalog:
+        condition: service_started
 
   invest-simulator:
     build:
       context: .
       dockerfile: docker/Dockerfile.jvm
       args:
+        MODULE: investissement/invest-simulator
         JAR_FILE: investissement/invest-simulator/target/invest-simulator-1.0.0-SNAPSHOT.jar
     container_name: pfe-invest-simulator
     environment:
@@ -214,6 +232,9 @@ services:
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/invest_simulator_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=UTF-8
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8081/realms/INVESTMENT-REALM
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8081/realms/INVESTMENT-REALM/protocol/openid-connect/certs
+      APP_PORTAIL_FILE_UPLOAD_DIR: /app/uploads
+    volumes:
+      - ./investissement/invest-cms/uploads:/app/uploads
     ports:
       - "8093:8093"
     depends_on:
@@ -227,6 +248,7 @@ services:
       context: .
       dockerfile: docker/Dockerfile.jvm
       args:
+        MODULE: pp/pp-admin
         JAR_FILE: pp/pp-admin/target/pp-admin-1.0.0-SNAPSHOT.jar
     container_name: pfe-pp-admin
     environment:
@@ -235,6 +257,8 @@ services:
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/pp_admin_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=UTF-8
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8081/realms/PP-REALM
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8081/realms/PP-REALM/protocol/openid-connect/certs
+      # Admin API creates/updates Keycloak users — must use Compose DNS, not 127.0.0.1
+      APP_KEYCLOAK_BASE_URL: http://keycloak:8081
     ports:
       - "8094:8094"
     depends_on:
@@ -242,12 +266,15 @@ services:
         condition: service_healthy
       discovery-server:
         condition: service_started
+      keycloak:
+        condition: service_healthy
 
   cncpp-workflow:
     build:
       context: .
       dockerfile: docker/Dockerfile.jvm
       args:
+        MODULE: pp/cncpp-workflow
         JAR_FILE: pp/cncpp-workflow/target/cncpp-workflow-1.0.0-SNAPSHOT.jar
     container_name: pfe-cncpp
     environment:
@@ -256,6 +283,8 @@ services:
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/pp_cncpp_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=UTF-8
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8081/realms/PP-REALM
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8081/realms/PP-REALM/protocol/openid-connect/certs
+      # Dispatch must hit pp-notification (Socket.IO + shared DB), not localhost inside the container
+      APP_NOTIFICATION_SERVICE_URL: http://pp-notification:8097
     ports:
       - "8095:8095"
     depends_on:
@@ -263,12 +292,15 @@ services:
         condition: service_healthy
       discovery-server:
         condition: service_started
+      pp-notification:
+        condition: service_started
 
   pp-cms:
     build:
       context: .
       dockerfile: docker/Dockerfile.jvm
       args:
+        MODULE: pp/pp-cms
         JAR_FILE: pp/pp-cms/target/pp-cms-1.0.0-SNAPSHOT.jar
     container_name: pfe-pp-cms
     environment:
@@ -277,6 +309,8 @@ services:
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/pp_cms_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=UTF-8
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8081/realms/PP-REALM
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8081/realms/PP-REALM/protocol/openid-connect/certs
+      APP_NOTIFICATION_SERVICE_URL: http://pp-notification:8097
+      APP_CNCPP_SERVICE_URL: http://cncpp-workflow:8095
     ports:
       - "8096:8096"
     depends_on:
@@ -284,12 +318,17 @@ services:
         condition: service_healthy
       discovery-server:
         condition: service_started
+      pp-notification:
+        condition: service_started
+      cncpp-workflow:
+        condition: service_started
 
   pp-notification:
     build:
       context: .
       dockerfile: docker/Dockerfile.jvm
       args:
+        MODULE: pp/pp-notification
         JAR_FILE: pp/pp-notification/target/pp-notification-1.0.0-SNAPSHOT.jar
     container_name: pfe-pp-notification
     environment:
@@ -300,6 +339,7 @@ services:
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8081/realms/PP-REALM/protocol/openid-connect/certs
     ports:
       - "8097:8097"
+      - "5097:5097"
     depends_on:
       mysql:
         condition: service_healthy
@@ -311,6 +351,7 @@ services:
       context: .
       dockerfile: docker/Dockerfile.jvm
       args:
+        MODULE: pp/pp-bff
         JAR_FILE: pp/pp-bff/target/pp-bff-1.0.0-SNAPSHOT.jar
     container_name: pfe-pp-bff
     extra_hosts:
@@ -318,7 +359,8 @@ services:
     environment:
       <<: *jvm-env
       EUREKA_INSTANCE_HOSTNAME: pp-bff
-      SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_ISSUER_URI: http://host.docker.internal:8081/realms/PP-REALM
+      # Must match Keycloak KC_HOSTNAME issuer (localhost). Local :8081 via in-container socat.
+      SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_ISSUER_URI: http://localhost:8081/realms/PP-REALM
       APP_DOWNSTREAM_ADMIN: http://pp-admin:8094
       APP_DOWNSTREAM_CNCPP: http://cncpp-workflow:8095
       APP_DOWNSTREAM_CMS: http://pp-cms:8096
@@ -326,20 +368,37 @@ services:
     ports:
       - "8082:8082"
     depends_on:
-      - discovery-server
-      - keycloak
-      - redis
-      - kafka
-      - pp-admin
-      - cncpp-workflow
-      - pp-cms
-      - pp-notification
+      discovery-server:
+        condition: service_started
+      keycloak:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      kafka:
+        condition: service_started
+      pp-admin:
+        condition: service_started
+      cncpp-workflow:
+        condition: service_started
+      pp-cms:
+        condition: service_started
+      pp-notification:
+        condition: service_started
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        apt-get update -qq && apt-get install -y -qq socat >/dev/null
+        socat TCP-LISTEN:8081,fork,reuseaddr TCP:keycloak:8081 &
+        sleep 1
+        exec java $$JAVA_OPTS -jar /app/app.jar
 
   investment-bff:
     build:
       context: .
       dockerfile: docker/Dockerfile.jvm
       args:
+        MODULE: investissement/investment-bff
         JAR_FILE: investissement/investment-bff/target/investment-bff-1.0.0-SNAPSHOT.jar
     container_name: pfe-investment-bff
     extra_hosts:
@@ -347,7 +406,7 @@ services:
     environment:
       <<: *jvm-env
       EUREKA_INSTANCE_HOSTNAME: investment-bff
-      SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_ISSUER_URI: http://host.docker.internal:8081/realms/INVESTMENT-REALM
+      SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_ISSUER_URI: http://localhost:8081/realms/INVESTMENT-REALM
       APP_DOWNSTREAM_CATALOG: http://invest-catalog:8091
       APP_DOWNSTREAM_CMS: http://invest-cms:8092
       APP_DOWNSTREAM_SIMULATOR: http://invest-simulator:8093
@@ -355,23 +414,39 @@ services:
     ports:
       - "8083:8083"
     depends_on:
-      - discovery-server
-      - keycloak
-      - redis
-      - invest-catalog
-      - invest-cms
-      - invest-simulator
+      discovery-server:
+        condition: service_started
+      keycloak:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      invest-catalog:
+        condition: service_started
+      invest-cms:
+        condition: service_started
+      invest-simulator:
+        condition: service_started
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        apt-get update -qq && apt-get install -y -qq socat >/dev/null
+        socat TCP-LISTEN:8081,fork,reuseaddr TCP:keycloak:8081 &
+        sleep 1
+        exec java $$JAVA_OPTS -jar /app/app.jar
 
   api-gateway:
     build:
       context: .
       dockerfile: docker/Dockerfile.jvm
       args:
+        MODULE: platform/api-gateway
         JAR_FILE: platform/api-gateway/target/api-gateway-1.0.0-SNAPSHOT.jar
     container_name: pfe-gateway
     environment:
       <<: *jvm-env
       EUREKA_INSTANCE_HOSTNAME: api-gateway
+      SPRING_PROFILES_ACTIVE: docker
     ports:
       - "8080:8080"
     depends_on:
